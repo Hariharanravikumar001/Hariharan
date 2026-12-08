@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown, Download, Eye, FileText } from 'lucide-react';
-import { PdfPreviewModal } from '@/components/shared/PdfPreviewModal';
+import { ChevronDown, Download, ExternalLink, FileText } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/primitives';
 import { usePortfolio } from '@/context/PortfolioContext';
 import { getResumeFileUrl } from '@/lib/api';
@@ -17,7 +16,6 @@ export function ResumeDropdown({
 }) {
   const { resumes } = usePortfolio();
   const [open, setOpen] = useState(false);
-  const [previewTarget, setPreviewTarget] = useState<{ slug: string; title: string } | null>(null);
   const [menuStyle, setMenuStyle] = useState<{ left: number; width: number }>({ left: 0, width: 320 });
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -107,23 +105,22 @@ export function ResumeDropdown({
                   key={r.slug}
                   className="flex items-center justify-between gap-2 px-3.5 py-2.5 transition-colors hover:bg-[#F5F7FA]"
                 >
-                  <button
-                    type="button"
+                  <a
+                    href={getResumeFileUrl(r.slug, 'preview')}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     role="menuitem"
-                    onClick={() => {
-                      setOpen(false);
-                      setPreviewTarget({ slug: r.slug, title: r.title });
-                    }}
+                    onClick={() => setOpen(false)}
                     className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                   >
                     <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-[#172B4D]">
-                      <Eye className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
                       <span className="truncate">{r.title}</span>
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
                       {r.target_role} · {formatBytes(r.file_size_bytes)}
                     </p>
-                  </button>
+                  </a>
 
                   <a
                     href={getResumeFileUrl(r.slug, 'download')}
@@ -141,13 +138,6 @@ export function ResumeDropdown({
           )}
         </div>
       )}
-
-      <PdfPreviewModal
-        open={Boolean(previewTarget)}
-        onClose={() => setPreviewTarget(null)}
-        slug={previewTarget?.slug || ''}
-        title={previewTarget?.title || 'Resume Preview'}
-      />
     </div>
   );
 }

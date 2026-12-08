@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Download, Eye, Github, Linkedin, Mail, Menu, Phone, ShieldCheck } from 'lucide-react';
-import { PdfPreviewModal } from '@/components/shared/PdfPreviewModal';
+import { Download, ExternalLink, Github, Linkedin, Mail, Menu, Phone, ShieldCheck } from 'lucide-react';
 import { ResumeDropdown } from '@/components/shared/ResumeDropdown';
 import { Sheet } from '@/components/ui/primitives';
 import { usePortfolio } from '@/context/PortfolioContext';
@@ -20,10 +19,6 @@ export const PRIMARY_NAV_ITEMS = [
 export function PublicLayout({ children }: { children: React.ReactNode }) {
   const { profile, settings, resumes } = usePortfolio();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileResumeTarget, setMobileResumeTarget] = useState<{
-    slug: string;
-    title: string;
-  } | null>(null);
   const location = useLocation();
 
   useEffect(() => {
@@ -134,17 +129,16 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               </p>
               {resumes.map((r) => (
                 <div key={r.slug} className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      setMobileResumeTarget({ slug: r.slug, title: r.title });
-                    }}
+                  <a
+                    href={getResumeFileUrl(r.slug, 'preview')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileOpen(false)}
                     className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 text-left text-sm font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
                   >
-                    <Eye className="h-4 w-4 shrink-0 text-[#2563EB]" />
+                    <ExternalLink className="h-4 w-4 shrink-0 text-[#2563EB]" />
                     <span className="truncate">{r.title}</span>
-                  </button>
+                  </a>
                   <a
                     href={getResumeFileUrl(r.slug, 'download')}
                     download
@@ -170,13 +164,6 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
       </Sheet>
-
-      <PdfPreviewModal
-        open={Boolean(mobileResumeTarget)}
-        onClose={() => setMobileResumeTarget(null)}
-        slug={mobileResumeTarget?.slug || ''}
-        title={mobileResumeTarget?.title || 'Resume Preview'}
-      />
 
       <main id="main-content" className="flex-1">
         {children}

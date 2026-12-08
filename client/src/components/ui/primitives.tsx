@@ -15,11 +15,11 @@ export function buttonVariants({
   className,
 }: ButtonStyleOptions = {}) {
   return cn(
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
     size === 'sm' && 'min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs',
     size === 'md' && 'min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm',
     size === 'lg' && 'min-h-[44px] px-5 py-2.5 text-sm sm:text-base',
-    variant === 'primary' && 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]',
+    variant === 'primary' && 'bg-[var(--accent)] text-white hover:opacity-90',
     variant === 'secondary' && 'bg-[#172B4D] text-white hover:bg-[#0F1E38]',
     variant === 'outline' &&
       'border border-[#E5E7EB] bg-white text-[#172B4D] hover:bg-[#F5F7FA]',
@@ -81,7 +81,7 @@ export function Badge({
       className={cn(
         'inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-medium',
         variant === 'default' && 'bg-[#F5F7FA] text-[#475569] border border-[#E5E7EB]',
-        variant === 'accent' && 'bg-[#EFF6FF] text-[#2563EB] border border-[#DBEAFE]',
+        variant === 'accent' && 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[#DBEAFE]',
         variant === 'success' && 'bg-emerald-50 text-emerald-700 border border-emerald-200',
         variant === 'warning' && 'bg-amber-50 text-amber-800 border border-amber-200',
         variant === 'danger' && 'bg-rose-50 text-rose-700 border border-rose-200',

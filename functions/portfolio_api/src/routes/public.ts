@@ -59,11 +59,18 @@ export function createPublicRouter(deps: PublicDeps) {
     keyPrefix: 'contact',
   });
 
+  let seedCheckDone = false;
+
   async function ensureSeededIfEmpty(ds: DataStoreDriver) {
-    const profileRows = await ds.listAll(TABLES.SITE_PROFILE);
-    if (profileRows.length === 0) {
+    if (seedCheckDone) return;
+    const [profileRows, resumeRows] = await Promise.all([
+      ds.listAll(TABLES.SITE_PROFILE),
+      ds.listAll(TABLES.RESUMES),
+    ]);
+    if (profileRows.length === 0 || resumeRows.length === 0) {
       await ensureSeedData(ds);
     }
+    seedCheckDone = true;
   }
 
   router.get('/bootstrap', async (req, res, next) => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -158,15 +158,47 @@ export function HomePage() {
   const displayProjects = featuredProjects.length > 0 ? featuredProjects : projects.slice(0, 2);
   const projectTitleBySlug = new Map(projects.map((p) => [p.slug, p.title.split('—')[0].trim()]));
 
-  const isSectionVisible = (id: string) => {
-    const match = settings?.section_order?.find((s) => s.id === id);
-    return match ? match.visible : true;
-  };
+  const defaultSectionIds = [
+    'hero',
+    'highlights',
+    'about',
+    'skills',
+    'projects',
+    'certifications',
+    'resumes',
+    'contact',
+  ];
+  const configuredSections =
+    settings?.section_order && settings.section_order.length > 0
+      ? settings.section_order
+      : defaultSectionIds.map((id) => ({ id, label: id, visible: true }));
+  const normalizedSections = (() => {
+    const validSet = new Set(defaultSectionIds);
+    const filtered = configuredSections.filter((s) => validSet.has(s.id));
+    if (filtered.length === 0) {
+      return defaultSectionIds.map((id) => ({ id, label: id, visible: true }));
+    }
+    const existingIds = new Set(filtered.map((s) => s.id));
+    const merged = [...filtered];
+    if (!existingIds.has('highlights')) {
+      const heroIdx = merged.findIndex((s) => s.id === 'hero');
+      merged.splice(heroIdx >= 0 ? heroIdx + 1 : 0, 0, {
+        id: 'highlights',
+        label: 'Features & Highlights',
+        visible: true,
+      });
+    }
+    for (const id of defaultSectionIds) {
+      if (!merged.some((s) => s.id === id)) {
+        merged.push({ id, label: id, visible: true });
+      }
+    }
+    return merged;
+  })();
+  const orderedSectionIds = normalizedSections.filter((s) => s.visible).map((s) => s.id);
 
-  return (
-    <div>
-      {/* SECTION 1: HERO */}
-      {isSectionVisible('hero') && (
+  const sectionNodes: Record<string, ReactNode> = {
+    hero: (
         <section className="border-b border-[#E5E7EB] bg-white py-12 sm:py-16">
           <div className="grid w-full max-w-[1280px] items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="space-y-5 lg:col-span-8">
@@ -256,10 +288,8 @@ export function HomePage() {
             </div>
           </div>
         </section>
-      )}
-
-      {/* SECTION 2: FEATURES & HIGHLIGHTS (Editable via Admin CMS) */}
-      {isSectionVisible('highlights') && (
+    ),
+    highlights: (
         <section className="border-b border-[#E5E7EB] bg-[#F5F7FA] py-14">
           <div className="w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <h2 className="font-display text-2xl font-bold text-[#172B4D]">
@@ -285,10 +315,8 @@ export function HomePage() {
             </div>
           </div>
         </section>
-      )}
-
-      {/* SECTION 3: ABOUT ME & EDUCATION (Combined) */}
-      {isSectionVisible('about') && (
+    ),
+    about: (
         <section className="border-b border-[#E5E7EB] bg-white py-14">
           <div className="w-full max-w-[1280px] space-y-10 px-4 sm:px-6 lg:px-8">
             <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
@@ -388,10 +416,8 @@ export function HomePage() {
             )}
           </div>
         </section>
-      )}
-
-      {/* SECTION 4: TECHNICAL SKILLS */}
-      {isSectionVisible('skills') && categories.length > 0 && (
+    ),
+    skills: categories.length > 0 ? (
         <section className="border-b border-[#E5E7EB] bg-[#F5F7FA] py-14">
           <div className="w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -454,10 +480,8 @@ export function HomePage() {
             </div>
           </div>
         </section>
-      )}
-
-      {/* SECTION 5: FEATURED PROJECTS */}
-      {isSectionVisible('projects') && (
+    ) : null,
+    projects: (
         <section className="border-b border-[#E5E7EB] bg-white py-14">
           <div className="w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -485,10 +509,8 @@ export function HomePage() {
             )}
           </div>
         </section>
-      )}
-
-      {/* SECTION 6: CERTIFICATIONS */}
-      {isSectionVisible('certifications') && (
+    ),
+    certifications: (
         <section className="border-b border-[#E5E7EB] bg-[#F5F7FA] py-14">
           <div className="w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -556,19 +578,15 @@ export function HomePage() {
             )}
           </div>
         </section>
-      )}
-
-      {/* SECTION 7: RESUMES (HTML Select/Option + Full List, Direct Download) */}
-      {isSectionVisible('resumes') && (
+    ),
+    resumes: (
         <section id="resumes" className="border-b border-[#E5E7EB] bg-white py-14">
           <div className="w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <ResumeCentreSection />
           </div>
         </section>
-      )}
-
-      {/* SECTION 8: CONTACT */}
-      {isSectionVisible('contact') && (
+    ),
+    contact: (
         <section className="bg-[#F5F7FA] py-14">
           <div className="w-full max-w-[1280px] space-y-6 px-4 sm:px-6 lg:px-8">
             <div>
@@ -582,7 +600,14 @@ export function HomePage() {
             <ContactFormCard />
           </div>
         </section>
-      )}
+    ),
+  };
+
+  return (
+    <div>
+      {orderedSectionIds.map((id) => (
+        <Fragment key={id}>{sectionNodes[id]}</Fragment>
+      ))}
     </div>
   );
 }

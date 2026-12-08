@@ -297,4 +297,48 @@ describe('portfolio_api security and functional integration tests', () => {
     const newAccepted = await request(app).post('/api/auth/login/pin').send({ pin: '246810' });
     assert.equal(newAccepted.status, 200);
   });
+
+  it('persists Appearance & SEO settings updates and exposes them via bootstrap', async () => {
+    const { app } = createTestHarness();
+    await request(app).get('/api/portfolio/bootstrap');
+
+    const updateRes = await request(app)
+      .put('/api/admin/settings')
+      .set('x-test-role', 'App Administrator')
+      .send({
+        theme_mode: 'dark',
+        accent_color: 'emerald',
+        section_order: [
+          { id: 'hero', label: 'Hero', visible: true },
+          { id: 'projects', label: 'Featured Projects', visible: true },
+          { id: 'contact', label: 'Contact', visible: true },
+          { id: 'highlights', label: 'Features & Highlights', visible: false },
+        ],
+        footer_text: 'Custom Footer 2026',
+        seo_title: 'Hariharan — Technical Support Portfolio',
+        seo_description: 'Custom SEO description',
+        canonical_url: 'https://hariharan-60091650180.development.catalystserverless.in',
+        og_title: 'Hariharan OG Title',
+        og_description: 'Hariharan OG Description',
+        og_image_key: '',
+        indexing_enabled: false,
+        email_sender_name: 'Hariharan Portfolio',
+        email_reply_to: 'hariharanravikumar2022@gmail.com',
+        email_provider: 'none',
+      });
+
+    assert.equal(updateRes.status, 200);
+    assert.equal(updateRes.body.data.theme_mode, 'dark');
+    assert.equal(updateRes.body.data.accent_color, 'emerald');
+    assert.equal(updateRes.body.data.footer_text, 'Custom Footer 2026');
+    assert.equal(updateRes.body.data.indexing_enabled, false);
+
+    const bootstrapRes = await request(app).get('/api/portfolio/bootstrap');
+    assert.equal(bootstrapRes.status, 200);
+    const saved = bootstrapRes.body.data.settings;
+    assert.equal(saved.theme_mode, 'dark');
+    assert.equal(saved.accent_color, 'emerald');
+    assert.equal(saved.seo_title, 'Hariharan — Technical Support Portfolio');
+    assert.equal(saved.section_order[1].id, 'projects');
+  });
 });

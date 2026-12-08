@@ -1,11 +1,47 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ExternalLink, Globe, KeyRound, Save, Upload } from 'lucide-react';
 import { Button, Card, Input, LoadingSkeleton, Select, Textarea, buttonVariants } from '@/components/ui/primitives';
 import { usePortfolio } from '@/context/PortfolioContext';
 import { useToast } from '@/context/ToastContext';
 import { API_BASE, apiRequest, getAssetUrl } from '@/lib/api';
 import { ACCENT_COLORS } from '@/lib/utils';
-import type { SiteSettings, ThemeMode } from '@/types/portfolio';
+import type { SectionConfigItem, SiteSettings, ThemeMode } from '@/types/portfolio';
+
+const DEFAULT_SECTION_ORDER: SectionConfigItem[] = [
+  { id: 'hero', label: 'Hero', visible: true },
+  { id: 'highlights', label: 'Features & Highlights', visible: true },
+  { id: 'about', label: 'About & Education', visible: true },
+  { id: 'skills', label: 'Technical Skills', visible: true },
+  { id: 'projects', label: 'Featured Projects', visible: true },
+  { id: 'certifications', label: 'Certifications', visible: true },
+  { id: 'resumes', label: 'Resumes', visible: true },
+  { id: 'contact', label: 'Contact', visible: true },
+];
+
+function normalizeSectionOrder(items?: SectionConfigItem[]): SectionConfigItem[] {
+  const validIds = new Set(DEFAULT_SECTION_ORDER.map((s) => s.id));
+  const labelMap = new Map(DEFAULT_SECTION_ORDER.map((s) => [s.id, s.label]));
+  const filtered = (items || [])
+    .filter((item) => validIds.has(item.id))
+    .map((item) => ({
+      id: item.id,
+      label: labelMap.get(item.id) || item.label,
+      visible: item.visible,
+    }));
+  if (filtered.length === 0) return [...DEFAULT_SECTION_ORDER];
+  const merged = [...filtered];
+  if (!merged.some((s) => s.id === 'highlights')) {
+    const heroIdx = merged.findIndex((s) => s.id === 'hero');
+    merged.splice(heroIdx >= 0 ? heroIdx + 1 : 0, 0, DEFAULT_SECTION_ORDER[1]);
+  }
+  for (const def of DEFAULT_SECTION_ORDER) {
+    if (!merged.some((s) => s.id === def.id)) {
+      merged.push({ ...def });
+    }
+  }
+  return merged;
+}
 
 export function AdminSettingsPage() {
   const { toast } = useToast();
@@ -13,6 +49,7 @@ export function AdminSettingsPage() {
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingOg, setUploadingOg] = useState(false);
   const [secEmail, setSecEmail] = useState('');
   const [secRegNo, setSecRegNo] = useState('');
   const [currentPin, setCurrentPin] = useState('');
@@ -25,7 +62,12 @@ export function AdminSettingsPage() {
       apiRequest<{ email: string; registered_number: string }>('/admin/security').catch(() => null),
     ])
       .then(([s, sec]) => {
-        setSettings(s);
+        if (s) {
+          setSettings({
+            ...s,
+            section_order: normalizeSectionOrder(s.section_order),
+          });
+        }
         if (sec) {
           setSecEmail(sec.email);
           setSecRegNo(sec.registered_number);
@@ -81,15 +123,26 @@ export function AdminSettingsPage() {
   const uploadOgImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !settings) return;
-    const fd = new FormData();
-    fd.append('folder', 'seo');
-    fd.append('file', file);
-    const res = await apiRequest<{ object_key: string }>('/admin/upload', {
-      method: 'POST',
-      body: fd,
-    });
-    setSettings({ ...settings, og_image_key: res.object_key });
-    toast({ variant: 'success', title: 'OG social image uploaded' });
+    setUploadingOg(true);
+    try {
+      const fd = new FormData();
+      fd.append('folder', 'seo');
+      fd.append('file', file);
+      const res = await apiRequest<{ object_key: string }>('/admin/upload', {
+        method: 'POST',
+        body: fd,
+      });
+      setSettings({ ...settings, og_image_key: res.object_key });
+      toast({ variant: 'success', title: 'OG social image uploaded — click Save Settings to publish' });
+    } catch (err) {
+      toast({
+        variant: 'error',
+        title: 'OG image upload failed',
+        description: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setUploadingOg(false);
+    }
   };
 
   const save = async (e: React.FormEvent) => {
@@ -101,11 +154,18 @@ export function AdminSettingsPage() {
         method: 'PUT',
         body: JSON.stringify(settings),
       });
-      setSettings(updated);
+      setSettings({
+        ...updated,
+        section_order: normalizeSectionOrder(updated.section_order),
+      });
       await refresh();
       toast({ variant: 'success', title: 'Appearance & SEO settings saved' });
     } catch (err) {
-      toast({ variant: 'error', title: 'Save failed', description: String(err) });
+      toast({
+        variant: 'error',
+        title: 'Save failed',
+        description: err instanceof Error ? err.message : String(err),
+      });
     } finally {
       setSaving(false);
     }
@@ -124,14 +184,14 @@ export function AdminSettingsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a
-            href="#/"
+          <Link
+            to="/"
             target="_blank"
             rel="noreferrer"
             className={buttonVariants({ variant: 'outline' })}
           >
             <ExternalLink className="h-4 w-4" /> Preview Site
-          </a>
+          </Link>
           <Button type="submit" disabled={saving}>
             <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save Settings'}
           </Button>
@@ -246,11 +306,12 @@ export function AdminSettingsPage() {
           />
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium">
-              <Upload className="h-4 w-4" /> Upload Social OG Image
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50">
+              <Upload className="h-4 w-4" /> {uploadingOg ? 'Uploading...' : 'Upload Social OG Image'}
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
+                disabled={uploadingOg}
                 className="hidden"
                 onChange={uploadOgImage}
               />

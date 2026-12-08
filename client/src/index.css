@@ -33,6 +33,39 @@
     overflow-x: hidden;
   }
 
+  html.dark {
+    background-color: #020617;
+    color: #cbd5e1;
+  }
+
+  html.dark body {
+    background-color: #020617;
+    color: #cbd5e1;
+  }
+
+  html.dark .bg-white,
+  html.dark .bg-white\/95 {
+    background-color: #0f172a !important;
+  }
+
+  html.dark .bg-\[\#F5F7FA\],
+  html.dark .bg-\[\#F5F7FA\]\/70 {
+    background-color: #111827 !important;
+  }
+
+  html.dark .border-\[\#E5E7EB\] {
+    border-color: #1e293b !important;
+  }
+
+  html.dark .text-\[\#172B4D\] {
+    color: #f8fafc !important;
+  }
+
+  html.dark .text-\[\#475569\],
+  html.dark .text-\[\#64748B\] {
+    color: #cbd5e1 !important;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;

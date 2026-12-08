@@ -1,0 +1,16 @@
+{
+  "name": "hariharan-portfolio-cms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Professional Portfolio & Secure Admin CMS for Hariharan built on Zoho Catalyst",
+  "scripts": {
+    "install:all": "npm install --prefix functions/portfolio_api && npm install --prefix client",
+    "dev:api": "npm run dev --prefix functions/portfolio_api",
+    "dev:client": "npm run dev --prefix client",
+    "build:api": "npm run build --prefix functions/portfolio_api",
+    "build:client": "npm run build --prefix client",
+    "build": "npm run build:api && npm run build:client",
+    "typecheck": "npm run typecheck --prefix functions/portfolio_api && npm run typecheck --prefix client",
+    "test": "npm test --prefix functions/portfolio_api && npm test --prefix client"
+  }
+}

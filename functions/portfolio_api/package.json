@@ -1,0 +1,33 @@
+{
+  "name": "portfolio_api",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/local-server.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test tests/api.test.ts"
+  },
+  "dependencies": {
+    "@zcatalyst/auth": "^1.0.0",
+    "@zcatalyst/cache": "^1.0.0",
+    "@zcatalyst/datastore": "^1.0.0",
+    "@zcatalyst/mail": "^1.0.0",
+    "@zcatalyst/stratus": "^1.1.0",
+    "busboy": "^1.6.0",
+    "express": "^4.21.2",
+    "nodemailer": "^10.6.4",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/busboy": "^1.5.4",
+    "@types/express": "^5.0.0",
+    "@types/node": "^20.17.19",
+    "@types/nodemailer": "^8.0.2",
+    "@types/supertest": "^6.0.2",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

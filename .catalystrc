@@ -1,0 +1,30 @@
+{
+  "defaults": {
+    "project": 1,
+    "env": 1
+  },
+  "actives": {
+    "project": 1,
+    "env": 1
+  },
+  "projects": [
+    {
+      "idx": 1,
+      "id": "81697000000132001",
+      "name": "Hariharan",
+      "domain": {
+        "id": "50048510517",
+        "name": "hariharan-60091650180.development"
+      },
+      "timezone": "Asia/Kolkata",
+      "env": [
+        {
+          "idx": 1,
+          "id": "60091650180",
+          "name": "Development",
+          "type": 3
+        }
+      ]
+    }
+  ]
+}

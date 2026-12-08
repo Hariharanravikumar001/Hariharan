@@ -1,0 +1,20 @@
+{
+  "functions": {
+    "targets": [
+      "portfolio_api"
+    ],
+    "ignore": [
+      "**/node_modules/**",
+      "**/.git/**",
+      "**/tests/**",
+      "**/src/**"
+    ],
+    "source": "functions"
+  },
+  "client": {
+    "source": "client/dist"
+  },
+  "apig": {
+    "enabled": false
+  }
+}

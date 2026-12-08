@@ -38,6 +38,20 @@ export function renderTemplate(
   });
 }
 
+function formatEmailError(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (err && typeof err === 'object') {
+    const rec = err as Record<string, unknown>;
+    if (typeof rec.message === 'string' && rec.message.trim()) return rec.message;
+    try {
+      return JSON.stringify(rec).slice(0, 500);
+    } catch {
+      return String(err);
+    }
+  }
+  return String(err);
+}
+
 export function isSmtpEnvConfigured(): boolean {
   const env = getEnvConfig();
   return Boolean(env.smtpHost && env.smtpUser && env.smtpPass);
@@ -165,7 +179,7 @@ async function sendViaSmtp(
     return {
       status: 'failed',
       providerResponse: '',
-      errorMessage: err instanceof Error ? err.message : String(err),
+      errorMessage: formatEmailError(err),
     };
   }
 }
@@ -177,7 +191,8 @@ export async function dispatchAndLogEmail(
   existingLog?: EmailLogRecord
 ): Promise<{ status: EmailDeliveryStatus; log: EmailLogRecord; effectiveProvider: string }> {
   const env = getEnvConfig();
-  const smtpConfigured = Boolean(await resolveSmtpConfig(ds));
+  const smtpConfig = await resolveSmtpConfig(ds);
+  const smtpConfigured = Boolean(smtpConfig);
   const configuredProvider = settings?.email_provider || 'none';
   const effectiveProvider =
     payload.forceSmtpFirst && smtpConfigured
@@ -189,7 +204,7 @@ export async function dispatchAndLogEmail(
   const senderName = settings?.email_sender_name || 'Hariharan';
   const fromEmail =
     effectiveProvider === 'smtp'
-      ? env.smtpFrom || env.smtpUser || settings?.email_reply_to || ''
+      ? smtpConfig?.from || smtpConfig?.user || env.smtpFrom || env.smtpUser || settings?.email_reply_to || ''
       : effectiveProvider === 'zeptomail'
         ? env.zeptoMailFrom || settings?.email_reply_to || ''
         : env.catalystMailFrom || settings?.email_reply_to || '';
@@ -235,7 +250,7 @@ export async function dispatchAndLogEmail(
         providerResponse = JSON.stringify(res);
       } catch (err) {
         status = 'failed';
-        errorMessage = err instanceof Error ? err.message : String(err);
+        errorMessage = formatEmailError(err);
       }
     }
   } else if (effectiveProvider === 'zeptomail') {

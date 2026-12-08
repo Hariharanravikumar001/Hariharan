@@ -341,4 +341,30 @@ describe('portfolio_api security and functional integration tests', () => {
     assert.equal(saved.seo_title, 'Hariharan — Technical Support Portfolio');
     assert.equal(saved.section_order[1].id, 'projects');
   });
+
+  it('auto-activates SMTP email provider when SMTP settings are saved in Data Store', async () => {
+    const { app } = createTestHarness();
+    await request(app).get('/api/portfolio/bootstrap');
+
+    const saveSmtp = await request(app)
+      .put('/api/admin/email-smtp')
+      .set('x-test-role', 'App Administrator')
+      .send({
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
+        user: 'hariharanravikumar2022@gmail.com',
+        pass: 'test-app-password',
+        from: 'hariharanravikumar2022@gmail.com',
+      });
+    assert.equal(saveSmtp.status, 200);
+    assert.equal(saveSmtp.body.data.has_password, true);
+
+    const statusRes = await request(app)
+      .get('/api/admin/email-status')
+      .set('x-test-role', 'App Administrator');
+    assert.equal(statusRes.status, 200);
+    assert.equal(statusRes.body.data.selected_provider, 'smtp');
+    assert.equal(statusRes.body.data.smtp_ready, true);
+  });
 });

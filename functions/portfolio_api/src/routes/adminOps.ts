@@ -540,15 +540,20 @@ export function registerAdminOpsRoutes(router: Router, deps: AdminDeps) {
       const { state } = await getOrCreateAdminAuth(ds);
       const base = getEmailConfigStatus(settings);
       const storedSmtpReady = Boolean(state.smtp?.host && state.smtp?.user && state.smtp?.pass);
+      const smtpReady = base.smtp_ready || storedSmtpReady;
+      const effectiveProvider =
+        base.selected_provider === 'none' && smtpReady ? 'smtp' : base.selected_provider;
       res.json({
         success: true,
         data: {
           ...base,
-          smtp_ready: base.smtp_ready || storedSmtpReady,
+          selected_provider: effectiveProvider,
+          smtp_ready: smtpReady,
           smtp_host: base.smtp_host || state.smtp?.host || '',
-          note:
-            base.smtp_ready || storedSmtpReady
-              ? `SMTP configured (${base.smtp_host || state.smtp?.host}).`
+          note: smtpReady
+            ? `SMTP configured (${base.smtp_host || state.smtp?.host}).`
+            : effectiveProvider === 'catalyst_mail' && base.catalyst_mail_ready
+              ? `Catalyst Mail selected (sender: ${base.reply_to}). Ensure this sender address is verified in Zoho Catalyst Console → Mail.`
               : base.note,
         },
       });
@@ -608,6 +613,20 @@ export function registerAdminOpsRoutes(router: Router, deps: AdminDeps) {
           from: (payload.from ?? '').trim() || payload.user,
         },
       });
+
+      const settingsRows = await ds.listAll(TABLES.SITE_SETTINGS);
+      const defaultRow = findDefaultSettingsRow(settingsRows);
+      if (defaultRow?.ROWID) {
+        const curSettings = mapSettings(defaultRow);
+        const patch: Record<string, unknown> = {
+          email_provider: 'smtp',
+        };
+        if (!curSettings.email_reply_to) {
+          patch.email_reply_to = (payload.from ?? '').trim() || payload.user;
+        }
+        await ds.update(TABLES.SITE_SETTINGS, String(defaultRow.ROWID), patch);
+        await deps.getCache(req).invalidate();
+      }
 
       await recordActivity(ds, {
         actor_email: actor(req),

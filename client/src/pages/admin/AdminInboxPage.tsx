@@ -79,18 +79,28 @@ export function AdminInboxPage() {
     e.preventDefault();
     if (!selected?.ROWID) return;
     try {
-      const res = await apiRequest<{ status: string }>(`/admin/messages/${selected.ROWID}/reply`, {
+      const res = await apiRequest<{
+        status: string;
+        effectiveProvider?: string;
+        log?: { error_message?: string };
+      }>(`/admin/messages/${selected.ROWID}/reply`, {
         method: 'POST',
         body: JSON.stringify(replyForm),
       });
       setReplyOpen(false);
       toast({
-        variant: res.status === 'sent' ? 'success' : 'info',
-        title: `Reply logged (${res.status})`,
+        variant: res.status === 'sent' ? 'success' : res.status === 'failed' ? 'error' : 'info',
+        title:
+          res.status === 'sent'
+            ? 'Reply sent'
+            : res.status === 'failed'
+              ? 'Email reply failed'
+              : 'Reply logged (not configured)',
         description:
           res.status === 'sent'
-            ? 'Email reply dispatched.'
-            : 'Email provider not configured; check Email & Logs for details.',
+            ? `Email reply dispatched to ${selected.email}.`
+            : res.log?.error_message ||
+              'Configure SMTP or Catalyst Mail in Email & Logs, then retry.',
       });
       load();
     } catch (err) {

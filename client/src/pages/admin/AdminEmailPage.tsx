@@ -125,6 +125,12 @@ export function AdminEmailPage() {
         });
       }
       load();
+    } catch (err) {
+      toast({
+        variant: 'error',
+        title: 'SMTP test failed',
+        description: err instanceof Error ? err.message : String(err),
+      });
     } finally {
       setTestingSmtp(false);
     }
@@ -136,33 +142,59 @@ export function AdminEmailPage() {
 
   const saveEmailSettings = async () => {
     if (!settings) return;
-    await apiRequest('/admin/settings', {
-      method: 'PUT',
-      body: JSON.stringify(settings),
-    });
-    toast({ variant: 'success', title: 'Email provider settings saved' });
-    load();
+    try {
+      await apiRequest('/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify(settings),
+      });
+      toast({ variant: 'success', title: 'Email provider settings saved' });
+      load();
+    } catch (err) {
+      toast({
+        variant: 'error',
+        title: 'Save failed',
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
   };
 
   const saveTemplate = async (tpl: EmailTemplateRecord) => {
     if (!tpl.ROWID) return;
-    await apiRequest(`/admin/email-templates/${tpl.ROWID}`, {
-      method: 'PUT',
-      body: JSON.stringify(tpl),
-    });
-    toast({ variant: 'success', title: `Saved template "${tpl.name}"` });
-    load();
+    try {
+      await apiRequest(`/admin/email-templates/${tpl.ROWID}`, {
+        method: 'PUT',
+        body: JSON.stringify(tpl),
+      });
+      toast({ variant: 'success', title: `Saved template "${tpl.name}"` });
+      load();
+    } catch (err) {
+      toast({
+        variant: 'error',
+        title: 'Template save failed',
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
   };
 
   const retryLog = async (id: string) => {
-    const res = await apiRequest<{ status: string }>(`/admin/email-logs/${id}/retry`, {
-      method: 'POST',
-    });
-    toast({
-      variant: res.status === 'sent' ? 'success' : 'info',
-      title: `Retry result: ${res.status}`,
-    });
-    load();
+    try {
+      const res = await apiRequest<{ status: string; log?: { error_message?: string } }>(
+        `/admin/email-logs/${id}/retry`,
+        { method: 'POST' }
+      );
+      toast({
+        variant: res.status === 'sent' ? 'success' : res.status === 'failed' ? 'error' : 'info',
+        title: `Retry result: ${res.status}`,
+        description: res.log?.error_message || undefined,
+      });
+      load();
+    } catch (err) {
+      toast({
+        variant: 'error',
+        title: 'Retry failed',
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={4} />;
@@ -177,12 +209,18 @@ export function AdminEmailPage() {
       </div>
 
       {statusInfo && (
-        <Card className="border-amber-200 bg-amber-50/50 p-4 text-sm dark:border-amber-900/60 dark:bg-amber-950/20">
+        <Card
+          className={
+            statusInfo.smtp_ready || statusInfo.zeptomail_ready
+              ? 'border-emerald-200 bg-emerald-50/60 p-4 text-sm'
+              : 'border-amber-200 bg-amber-50/50 p-4 text-sm'
+          }
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong>Configuration Status: {statusInfo.selected_provider}</strong>
             <div className="flex flex-wrap gap-2">
               <Badge variant={statusInfo.smtp_ready ? 'success' : 'default'}>
-                SMTP: {statusInfo.smtp_ready ? 'Ready' : 'Env Missing'}
+                SMTP: {statusInfo.smtp_ready ? 'Ready' : 'Not Configured'}
               </Badge>
               <Badge variant={statusInfo.catalyst_mail_ready ? 'success' : 'default'}>
                 Catalyst Mail: {statusInfo.catalyst_mail_ready ? 'Sender Set' : 'Not Configured'}
@@ -192,7 +230,7 @@ export function AdminEmailPage() {
               </Badge>
             </div>
           </div>
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{statusInfo.note}</p>
+          <p className="mt-1 text-xs text-slate-600">{statusInfo.note}</p>
         </Card>
       )}
 
@@ -233,13 +271,47 @@ export function AdminEmailPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base font-bold">
-              SMTP Server Settings (Live OTP &amp; Notification Mail)
+              SMTP Server Settings (Live Reply, Contact &amp; OTP Mail)
             </h2>
             <p className="text-xs text-[#64748B]">
-              Example: Zoho Mail (`smtp.zoho.in`, port `465`, SSL) or Gmail (`smtp.gmail.com`, port `465`, App Password).
+              Saving SMTP activates live email sending in Data Store. Use a Gmail App Password (`smtp.gmail.com:465`) or Zoho Mail (`smtp.zoho.in:465`).
             </p>
           </div>
-          {smtpForm.has_password && <Badge variant="success">Password Stored</Badge>}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setSmtpForm((prev) => ({
+                  ...prev,
+                  host: 'smtp.gmail.com',
+                  port: '465',
+                  secure: true,
+                  user: prev.user || 'hariharanravikumar2022@gmail.com',
+                  from: prev.from || 'hariharanravikumar2022@gmail.com',
+                }))
+              }
+            >
+              Gmail Preset
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setSmtpForm((prev) => ({
+                  ...prev,
+                  host: 'smtp.zoho.in',
+                  port: '465',
+                  secure: true,
+                }))
+              }
+            >
+              Zoho Mail Preset
+            </Button>
+            {smtpForm.has_password && <Badge variant="success">Password Stored</Badge>}
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -38,7 +38,9 @@ export function createApp(customDeps: AppDependencies = {}) {
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
-    if (origin && isAllowedCorsOrigin(origin)) {
+    const host = typeof req.headers.host === 'string' ? req.headers.host : '';
+    const isCatalystProxy = host.includes('catalystserverless.');
+    if (!isCatalystProxy && origin && isAllowedCorsOrigin(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');

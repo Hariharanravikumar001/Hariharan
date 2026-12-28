@@ -15,14 +15,16 @@ export function buttonVariants({
   className,
 }: ButtonStyleOptions = {}) {
   return cn(
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
-    size === 'sm' && 'min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs',
+    'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+    size === 'sm' && 'min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 text-xs',
     size === 'md' && 'min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm',
     size === 'lg' && 'min-h-[44px] px-5 py-2.5 text-sm sm:text-base',
-    variant === 'primary' && 'bg-[var(--accent)] text-white hover:opacity-90',
-    variant === 'secondary' && 'bg-[#172B4D] text-white hover:bg-[#0F1E38]',
+    variant === 'primary' &&
+      'bg-[var(--accent)] text-white shadow-[0_1px_2px_rgba(37,99,235,0.25)] hover:opacity-95 hover:shadow-[0_4px_12px_-2px_rgba(37,99,235,0.35)]',
+    variant === 'secondary' &&
+      'bg-[#172B4D] text-white shadow-xs hover:bg-[#0F1E38]',
     variant === 'outline' &&
-      'border border-[#E5E7EB] bg-white text-[#172B4D] hover:bg-[#F5F7FA]',
+      'border border-[#CBD5E1] bg-white text-[#172B4D] shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#94A3B8] hover:bg-[#F8FAFC]',
     variant === 'ghost' && 'text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]',
     variant === 'danger' && 'bg-rose-600 text-white hover:bg-rose-700',
     className
@@ -58,7 +60,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
+        'rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(23,43,77,0.05),0_4px_12px_-4px_rgba(23,43,77,0.04)] transition-[border-color,box-shadow] duration-200 hover:border-[#CBD5E1] hover:shadow-[0_10px_24px_-10px_rgba(23,43,77,0.1)]',
         className
       )}
     >

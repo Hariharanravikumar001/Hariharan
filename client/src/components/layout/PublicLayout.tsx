@@ -1,6 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Download, ExternalLink, Github, Linkedin, Mail, Menu, Phone, ShieldCheck } from 'lucide-react';
+import {
+  ArrowUp,
+  Download,
+  ExternalLink,
+  FileText,
+  FolderGit2,
+  Github,
+  Linkedin,
+  Mail,
+  MapPin,
+  Menu,
+  Phone,
+  ShieldCheck,
+} from 'lucide-react';
 import { ResumeDropdown } from '@/components/shared/ResumeDropdown';
 import { Sheet } from '@/components/ui/primitives';
 import { usePortfolio } from '@/context/PortfolioContext';
@@ -224,33 +237,43 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t border-[#E5E7EB] bg-[#F5F7FA] py-12">
-        <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-8 md:grid-cols-12">
-            <div className="space-y-2 md:col-span-5">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#172B4D] font-display text-xs font-bold text-white">
+      <footer className="border-t border-[#1E3A5F] bg-[#172B4D] py-14 text-white">
+        <div className="mx-auto w-full max-w-[1200px] space-y-10 px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-12">
+            <div className="space-y-3.5 lg:col-span-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2563EB] font-display text-sm font-extrabold text-white shadow-sm">
                   {fullName.slice(0, 1).toUpperCase()}
                 </span>
-                <p className="font-display text-base font-bold text-[#172B4D]">{fullName}</p>
+                <div>
+                  <p className="font-display text-lg font-extrabold tracking-tight text-white">
+                    {fullName}
+                  </p>
+                  <p className="text-xs font-semibold text-[#93C5FD]">{primaryTitle}</p>
+                </div>
               </div>
-              <p className="text-sm font-medium text-[#475569]">{primaryTitle}</p>
-              <p className="max-w-sm text-xs leading-relaxed text-[#64748B]">
-                Computer Science and Engineering Graduate (2026) focused on Technical Troubleshooting, Application Support, and Full Stack Development.
+              <p className="max-w-sm text-xs leading-relaxed text-[#CBD5E1]">
+                Computer Science and Engineering Graduate (2026) focused on structured technical
+                troubleshooting, SLA-driven application &amp; IT support, Zoho Catalyst systems,
+                and full-stack web engineering.
               </p>
+              <div className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-[#E2E8F0]">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span>Open to Support &amp; Engineering Roles</span>
+              </div>
             </div>
 
-            <div className="space-y-2.5 md:col-span-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+            <div className="space-y-3 lg:col-span-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
                 Navigation
               </p>
-              <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-y-2 text-sm">
+              <nav aria-label="Footer navigation" className="flex flex-col gap-2 text-sm">
                 {PRIMARY_NAV_ITEMS.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => scrollToSection(item.id)}
-                    className="text-left text-[#475569] transition-colors hover:text-[#2563EB]"
+                    className="w-fit text-left text-[#CBD5E1] transition-colors hover:text-white"
                   >
                     {item.label}
                   </button>
@@ -258,48 +281,88 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               </nav>
             </div>
 
-            <div className="space-y-2.5 md:col-span-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                Connect
+            <div className="space-y-3 lg:col-span-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
+                Featured Work &amp; Resumes
               </p>
-              <div className="space-y-1.5 text-sm text-[#475569]">
+              <div className="flex flex-col gap-2 text-sm text-[#CBD5E1]">
+                <Link
+                  to="/projects/techcare-360"
+                  className="inline-flex w-fit items-center gap-2 transition-colors hover:text-white"
+                >
+                  <FolderGit2 className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                  <span>TechCare 360 Case Study</span>
+                </Link>
+                <Link
+                  to="/projects/itdesk-pro"
+                  className="inline-flex w-fit items-center gap-2 transition-colors hover:text-white"
+                >
+                  <FolderGit2 className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                  <span>ITDesk Pro Case Study</span>
+                </Link>
+                {resumes.slice(0, 3).map((r) => (
+                  <a
+                    key={r.slug}
+                    href={getResumeFileUrl(r.slug, 'preview')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-fit items-center gap-2 transition-colors hover:text-white"
+                  >
+                    <FileText className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                    <span className="truncate">{r.title}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-3 lg:col-span-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#94A3B8]">
+                Direct Contact
+              </p>
+              <div className="space-y-2.5 text-[13px] text-[#CBD5E1]">
                 {profile?.email && (
                   <a
                     href={`mailto:${profile.email}`}
-                    className="flex items-center gap-2 break-all hover:text-[#2563EB]"
+                    className="flex items-center gap-2 break-words transition-colors hover:text-white"
                   >
-                    <Mail className="h-4 w-4 shrink-0 text-[#2563EB]" />
+                    <Mail className="h-4 w-4 shrink-0 text-[#60A5FA]" />
                     <span>{profile.email}</span>
                   </a>
                 )}
                 {profile?.phone && (
                   <a
                     href={`tel:${profile.phone.replace(/\s+/g, '')}`}
-                    className="flex items-center gap-2 hover:text-[#2563EB]"
+                    className="flex items-center gap-2 transition-colors hover:text-white"
                   >
-                    <Phone className="h-4 w-4 shrink-0 text-[#2563EB]" />
+                    <Phone className="h-4 w-4 shrink-0 text-[#60A5FA]" />
                     <span>{profile.phone}</span>
                   </a>
                 )}
-                <div className="flex flex-wrap gap-3 pt-1">
-                  {profile?.linkedin_url && (
-                    <a
-                      href={profile.linkedin_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#172B4D] hover:border-[#2563EB] hover:text-[#2563EB]"
-                    >
-                      <Linkedin className="h-3.5 w-3.5" /> LinkedIn
-                    </a>
-                  )}
+                {profile?.location && (
+                  <p className="flex items-center gap-2 text-[#CBD5E1]">
+                    <MapPin className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                    <span>{profile.location}</span>
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2.5 pt-2">
                   {githubUrl && (
                     <a
                       href={githubUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#172B4D] hover:border-[#2563EB] hover:text-[#2563EB]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/10"
                     >
                       <Github className="h-3.5 w-3.5" /> GitHub
+                    </a>
+                  )}
+                  {profile?.linkedin_url && (
+                    <a
+                      href={profile.linkedin_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/10"
+                    >
+                      <Linkedin className="h-3.5 w-3.5" /> LinkedIn
                     </a>
                   )}
                 </div>
@@ -307,15 +370,25 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-2 border-t border-[#E5E7EB] pt-5 text-xs text-[#64748B] sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-3 border-t border-white/10 pt-6 text-xs text-[#94A3B8] sm:flex-row sm:items-center">
             <p>
               {settings?.footer_text || `© ${new Date().getFullYear()} ${fullName}. Built on Zoho Catalyst.`}
             </p>
-            <div className="flex items-center gap-4">
-              <Link to="/privacy" className="py-1 hover:text-[#172B4D]">
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => scrollToSection('home')}
+                className="inline-flex items-center gap-1 py-1 text-[#CBD5E1] transition-colors hover:text-white"
+              >
+                <ArrowUp className="h-3.5 w-3.5" /> Top
+              </button>
+              <Link to="/privacy" className="py-1 text-[#CBD5E1] transition-colors hover:text-white">
                 Privacy
               </Link>
-              <Link to="/admin/login" className="inline-flex items-center gap-1 py-1 hover:text-[#172B4D]">
+              <Link
+                to="/admin/login"
+                className="inline-flex items-center gap-1 py-1 text-[#CBD5E1] transition-colors hover:text-white"
+              >
                 <ShieldCheck className="h-3.5 w-3.5" /> Admin
               </Link>
             </div>

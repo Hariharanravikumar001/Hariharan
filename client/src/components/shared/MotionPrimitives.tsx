@@ -27,6 +27,54 @@ export function RevealSection({
   );
 }
 
+export function AnimatedHeroGreeting({ name }: { name: string }) {
+  const reduced = useReducedMotion();
+
+  if (reduced) {
+    return (
+      <h1 className="font-display text-4xl font-extrabold tracking-tight text-[#172B4D] sm:text-5xl">
+        Hello, I am <span className="text-[#2563EB]">{name}</span>.
+      </h1>
+    );
+  }
+
+  return (
+    <motion.h1
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: 'easeOut' }}
+      className="font-display text-4xl font-extrabold tracking-tight text-[#172B4D] sm:text-5xl"
+    >
+      <motion.span
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.35, delay: 0.08 }}
+      >
+        Hello, I am{' '}
+      </motion.span>
+      <span className="relative inline-block text-[#2563EB]">
+        <motion.span
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.18, ease: 'easeOut' }}
+          className="inline-block"
+        >
+          {name}
+        </motion.span>
+        <motion.span
+          aria-hidden="true"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.5, delay: 0.38, ease: 'easeOut' }}
+          style={{ originX: 0 }}
+          className="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-[#2563EB]/35"
+        />
+      </span>
+      <span>.</span>
+    </motion.h1>
+  );
+}
+
 export function AnimatedRoleTitle({ roles }: { roles: string[] }) {
   const reduced = useReducedMotion();
   const safeRoles = roles.length > 0 ? roles : ['Technical Support & Product Support Engineer'];

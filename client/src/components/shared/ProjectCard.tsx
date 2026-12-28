@@ -22,7 +22,7 @@ export function ProjectCard({ project }: { project: Project }) {
         ) : (
           <div className="flex h-44 flex-col justify-between p-5">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#172B4D]">
+              <span className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#172B4D]">
                 {isInternalIt ? (
                   <Server className="h-3.5 w-3.5 text-[#2563EB]" />
                 ) : (
@@ -34,14 +34,14 @@ export function ProjectCard({ project }: { project: Project }) {
                 {project.project_status}
               </Badge>
             </div>
-            <div className="grid grid-cols-3 gap-2 pt-3">
+            <div className="grid grid-cols-3 gap-2.5 pt-3">
               {(isInternalIt
                 ? ['Employee Incidents', 'Asset CMDB', 'RBAC & Access']
                 : ['Customer Tickets', 'SLA Sweeps', 'Escalations']
               ).map((label) => (
                 <div
                   key={label}
-                  className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-2 text-center text-[11px] font-medium text-[#475569]"
+                  className="rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-2 text-center text-[11px] font-medium text-[#475569] shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
                 >
                   {label}
                 </div>

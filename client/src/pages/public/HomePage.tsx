@@ -21,7 +21,7 @@ import {
   isImageAsset,
 } from '@/components/shared/CertificatePreviewModal';
 import { ContactFormCard } from '@/components/shared/ContactFormCard';
-import { AnimatedRoleTitle } from '@/components/shared/MotionPrimitives';
+import { AnimatedHeroGreeting, AnimatedRoleTitle } from '@/components/shared/MotionPrimitives';
 import { ProjectCard } from '@/components/shared/ProjectCard';
 import { ResumeCentreSection } from '@/components/shared/ResumeCentreSection';
 import { ResumeDropdown } from '@/components/shared/ResumeDropdown';
@@ -206,27 +206,25 @@ export function HomePage() {
 
   const sectionNodes: Record<string, ReactNode> = {
     hero: (
-      <section id="home" className="scroll-mt-20 border-b border-[#E5E7EB] bg-white py-12 sm:py-16">
+      <section id="home" className="scroll-mt-20 border-b border-[#E2E8F0] bg-white py-14 sm:py-20">
         <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="space-y-5 lg:col-span-8">
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#172B4D] sm:text-5xl">
-              Hello, I&apos;m <span className="text-[#2563EB]">{fullName}</span>.
-            </h1>
+            <AnimatedHeroGreeting name={fullName} />
 
             <div className="space-y-3">
-              <div className="inline-flex max-w-full items-start gap-2.5 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF]/70 px-4 py-2 sm:items-center">
+              <div className="inline-flex max-w-full items-start gap-2.5 rounded-2xl border border-[#DBEAFE] bg-[#EFF6FF]/80 px-4 py-2.5 shadow-[0_1px_2px_rgba(37,99,235,0.06)] sm:items-center">
                 <span className="mt-2 h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#2563EB] sm:mt-0" />
-                <p className="font-display text-lg font-bold tracking-tight text-[#172B4D] sm:text-2xl">
+                <p className="font-display text-lg font-extrabold tracking-tight text-[#172B4D] sm:text-2xl">
                   <AnimatedRoleTitle roles={animatedRoles} />
                 </p>
               </div>
-              <p className="font-display text-lg font-semibold text-[#475569] sm:text-xl">
+              <p className="font-display text-lg font-bold text-[#334155] sm:text-xl">
                 {supportingHeadline}
               </p>
               <p className="max-w-2xl text-base leading-relaxed text-[#475569]">{introText}</p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() =>
@@ -238,10 +236,21 @@ export function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </button>
               <ResumeDropdown variant="outline" size="lg" align="left" />
+              {githubUrl && (
+                <a
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonVariants({ variant: 'outline', size: 'lg' })}
+                >
+                  <Github className="h-4 w-4 text-[#172B4D]" />
+                  <span>GitHub</span>
+                </a>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-5 pt-2 text-sm text-[#475569]">
-              {profile?.linkedin_url && (
+            {profile?.linkedin_url && (
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-sm text-[#475569]">
                 <a
                   href={profile.linkedin_url}
                   target="_blank"
@@ -252,20 +261,8 @@ export function HomePage() {
                   LinkedIn
                   <ExternalLink className="h-3 w-3 text-[#64748B]" />
                 </a>
-              )}
-              {githubUrl && (
-                <a
-                  href={githubUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-[36px] items-center gap-1.5 font-medium hover:text-[#2563EB]"
-                >
-                  <Github className="h-4 w-4 text-[#172B4D]" />
-                  GitHub
-                  <ExternalLink className="h-3 w-3 text-[#64748B]" />
-                </a>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-start lg:col-span-4 lg:justify-end">
@@ -273,18 +270,18 @@ export function HomePage() {
               <img
                 src={getAssetUrl(profile.avatar_object_key)}
                 alt={`${fullName} — ${mainHeadline}`}
-                className="h-64 w-64 rounded-2xl border border-[#E5E7EB] object-cover shadow-sm sm:h-72 sm:w-72"
+                className="h-64 w-64 rounded-3xl border border-[#E2E8F0] object-cover shadow-[0_12px_30px_-12px_rgba(23,43,77,0.18)] ring-4 ring-[#EFF6FF]/70 sm:h-72 sm:w-72"
               />
             ) : (
               <div
                 aria-label={`${fullName} profile avatar`}
-                className="flex h-64 w-64 flex-col items-center justify-center rounded-2xl border border-[#E5E7EB] bg-[#F5F7FA] p-6 text-center sm:h-72 sm:w-72"
+                className="flex h-64 w-64 flex-col items-center justify-center rounded-3xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-center shadow-[0_10px_28px_-12px_rgba(23,43,77,0.12)] ring-4 ring-[#EFF6FF]/70 sm:h-72 sm:w-72"
               >
-                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#172B4D] font-display text-3xl font-bold text-white">
+                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#172B4D] font-display text-3xl font-bold text-white shadow-sm">
                   {fullName.slice(0, 1).toUpperCase()}
                 </div>
-                <p className="mt-4 font-display text-base font-bold text-[#172B4D]">{fullName}</p>
-                <p className="mt-1 text-xs text-[#64748B]">CSE Graduate (2026)</p>
+                <p className="mt-4 font-display text-lg font-extrabold text-[#172B4D]">{fullName}</p>
+                <p className="mt-1 text-xs font-medium text-[#64748B]">CSE Graduate (2026)</p>
               </div>
             )}
           </div>

@@ -19,14 +19,19 @@ import {
   mapActivityLog,
   mapAnalyticsEvent,
   mapContactMessage,
+  mapEducation,
   mapEmailLog,
   mapEmailTemplate,
+  mapProfile,
+  mapProject,
   mapResume,
   mapResumeVersion,
   mapSettings,
+  mapSkill,
 } from '../services/mappers';
 import { sanitizeFileName, validateFileBuffer } from '../services/storage';
 import { parseMultipartUpload } from '../utils/multipart';
+import { buildPortfolioPdfBuffer } from '../utils/pdfGenerator';
 import type { AdminDeps } from './adminContent';
 
 const resumeMetaSchema = z.object({
@@ -53,6 +58,7 @@ const messageUpdateSchema = z.object({
 const replySchema = z.object({
   subject: z.string().trim().min(1).max(240),
   body: z.string().trim().min(1).max(10000),
+  log_only: z.boolean().optional().default(false),
 });
 
 const templateUpdateSchema = z.object({
@@ -331,7 +337,39 @@ export function registerAdminOpsRoutes(router: Router, deps: AdminDeps) {
         throw new ApiError(404, 'RESUME_NOT_FOUND', 'Resume not found');
       }
       if (resume.current_object_key.startsWith('builtin/')) {
-        res.redirect(`/server/portfolio_api/api/portfolio/resumes/${encodeURIComponent(resume.slug)}/file?mode=preview`);
+        const [profileRows, skillRows, projRows, eduRows] = await Promise.all([
+          ds.listAll(TABLES.SITE_PROFILE),
+          ds.listAll(TABLES.SKILLS),
+          ds.listAll(TABLES.PROJECTS),
+          ds.listAll(TABLES.EDUCATION),
+        ]);
+        const profile = profileRows[0] ? mapProfile(profileRows[0]) : null;
+        const edu = eduRows[0] ? mapEducation(eduRows[0]) : null;
+        const skills = skillRows
+          .map(mapSkill)
+          .filter((s) => s.is_published)
+          .slice(0, 18)
+          .map((s) => s.name);
+        const projects = projRows
+          .map(mapProject)
+          .filter((p) => p.is_published)
+          .map((p) => ({ title: p.title, summary: p.summary }));
+
+        const pdfBuffer = buildPortfolioPdfBuffer({
+          fullName: profile?.full_name || 'Hariharan',
+          targetRole: resume.target_role,
+          email: profile?.email || '',
+          phone: profile?.phone || '',
+          summary: resume.description || profile?.about_summary || '',
+          skills,
+          projects,
+          education: edu
+            ? `${edu.degree} — ${edu.department} (Graduation: ${edu.graduation_year})`
+            : 'Computer Science and Engineering Graduate (2026)',
+        });
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="${resume.file_name}"`);
+        res.send(pdfBuffer);
         return;
       }
       const { stream } = await deps.getStorage(req).getObjectStream(resume.current_object_key);
@@ -495,6 +533,38 @@ export function registerAdminOpsRoutes(router: Router, deps: AdminDeps) {
         vars
       );
 
+      if (payload.log_only) {
+        const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+        const noteEntry = `[${stamp} Manual Reply] Subject: ${payload.subject}\n${payload.body}`;
+        const combinedNotes = msg.private_notes
+          ? `${msg.private_notes}\n\n${noteEntry}`
+          : noteEntry;
+
+        await ds.update(TABLES.CONTACT_MESSAGES, req.params.id, {
+          status: 'Replied',
+          is_read: true,
+          private_notes: combinedNotes.slice(0, 5000),
+        });
+
+        await recordActivity(ds, {
+          actor_email: actor(req),
+          action: 'MANUAL_REPLY_MESSAGE',
+          entity_type: 'ContactMessages',
+          entity_id: req.params.id,
+          summary: `Logged manual/external reply to ${msg.email} (${msg.reference_id})`,
+        });
+
+        res.json({
+          success: true,
+          data: {
+            status: 'logged',
+            effectiveProvider: 'manual',
+            log: null,
+          },
+        });
+        return;
+      }
+
       const result = await dispatchAndLogEmail(
         ds,
         {
@@ -510,9 +580,15 @@ export function registerAdminOpsRoutes(router: Router, deps: AdminDeps) {
       );
 
       if (result.status === 'sent') {
+        const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+        const noteEntry = `[${stamp} Email Reply Sent] Subject: ${payload.subject}\n${payload.body}`;
+        const combinedNotes = msg.private_notes
+          ? `${msg.private_notes}\n\n${noteEntry}`
+          : noteEntry;
         await ds.update(TABLES.CONTACT_MESSAGES, req.params.id, {
           status: 'Replied',
           is_read: true,
+          private_notes: combinedNotes.slice(0, 5000),
         });
       }
 

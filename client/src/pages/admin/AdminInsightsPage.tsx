@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Activity, BarChart3, Download } from 'lucide-react';
-import { Badge, Button, Card, LoadingSkeleton } from '@/components/ui/primitives';
+import { Badge, Button, Card, ErrorBanner, LoadingSkeleton } from '@/components/ui/primitives';
 import { useToast } from '@/context/ToastContext';
 import { apiRequest } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
@@ -28,9 +28,11 @@ export function AdminInsightsPage() {
     page: 1,
   });
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadPage = (page = 1) => {
     setLoading(true);
+    setErrorMsg(null);
     Promise.all([
       apiRequest<AnalyticsSummary>('/admin/analytics'),
       apiRequest<{ items: ActivityLogRecord[]; total: number; page: number }>(
@@ -40,6 +42,9 @@ export function AdminInsightsPage() {
       .then(([an, lg]) => {
         setAnalytics(an);
         setLogs(lg);
+      })
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load analytics');
       })
       .finally(() => setLoading(false));
   };
@@ -65,6 +70,7 @@ export function AdminInsightsPage() {
   };
 
   if (loading) return <LoadingSkeleton rows={4} />;
+  if (errorMsg) return <ErrorBanner message={errorMsg} onRetry={() => loadPage(1)} />;
 
   return (
     <div className="space-y-6">

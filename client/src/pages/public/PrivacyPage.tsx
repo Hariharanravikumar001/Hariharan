@@ -26,7 +26,7 @@ export function PrivacyPage() {
             your enquiry.
           </li>
           <li>
-            <strong>Admin Access:</strong> Administrative modules are protected by 6-digit PIN + SMTP OTP verification and server-side authorization.
+            <strong>Admin Access:</strong> Administrative modules are protected by 6-digit PIN verification, HTTP-only signed sessions, and server-side authorization.
           </li>
         </ul>
       </Card>

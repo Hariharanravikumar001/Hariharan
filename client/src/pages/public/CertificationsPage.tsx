@@ -1,18 +1,28 @@
 import { useEffect, useState } from 'react';
 import { Award, ExternalLink, FileText } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Card, EmptyState, LoadingSkeleton, buttonVariants } from '@/components/ui/primitives';
+import { Card, EmptyState, ErrorBanner, LoadingSkeleton, buttonVariants } from '@/components/ui/primitives';
 import { apiRequest, getAssetUrl } from '@/lib/api';
 import type { CertificationRecord } from '@/types/portfolio';
 
 export function CertificationsPage() {
   const [items, setItems] = useState<CertificationRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = () => {
+    setLoading(true);
+    setErrorMsg(null);
     apiRequest<CertificationRecord[]>('/portfolio/certifications')
       .then(setItems)
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load certifications');
+      })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, []);
 
   return (
@@ -25,6 +35,8 @@ export function CertificationsPage() {
 
       {loading ? (
         <LoadingSkeleton rows={2} />
+      ) : errorMsg ? (
+        <ErrorBanner message={errorMsg} onRetry={load} />
       ) : items.length === 0 ? (
         <EmptyState
           title="No certifications published yet"

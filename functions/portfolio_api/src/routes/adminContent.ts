@@ -667,6 +667,7 @@ export function registerAdminContentRoutes(router: Router, deps: AdminDeps) {
       const existingRow = await ds.findById(TABLES.PROJECTS, req.params.id);
       const existing = existingRow ? mapProject(existingRow) : null;
       const patch: Record<string, unknown> = { ...data };
+      delete patch.slug;
       if (data.categories !== undefined) {
         patch.categories_json = JSON.stringify(data.categories);
         delete patch.categories;

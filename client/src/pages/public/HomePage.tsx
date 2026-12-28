@@ -207,8 +207,8 @@ export function HomePage() {
               </h1>
 
               <div className="space-y-3">
-                <div className="inline-flex max-w-full items-center gap-2.5 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF]/70 px-4 py-2">
-                  <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#2563EB]" />
+                <div className="inline-flex max-w-full items-start gap-2.5 rounded-xl border border-[#DBEAFE] bg-[#EFF6FF]/70 px-4 py-2 sm:items-center">
+                  <span className="mt-2 h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#2563EB] sm:mt-0" />
                   <p className="font-display text-lg font-bold tracking-tight text-[#172B4D] sm:text-2xl">
                     <AnimatedRoleTitle roles={animatedRoles} />
                   </p>

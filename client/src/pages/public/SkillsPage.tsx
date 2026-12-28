@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Wrench } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Badge, Card, EmptyState, LoadingSkeleton } from '@/components/ui/primitives';
+import { Badge, Card, EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/primitives';
 import { apiRequest } from '@/lib/api';
 import type { Project, Skill, SkillCategory } from '@/types/portfolio';
 
@@ -13,8 +13,11 @@ export function SkillsPage() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadSkills = () => {
+    setLoading(true);
+    setErrorMsg(null);
     Promise.all([
       apiRequest<{ categories: SkillCategory[]; skills: Skill[] }>('/portfolio/skills'),
       apiRequest<Project[]>('/portfolio/projects').catch(() => [] as Project[]),
@@ -24,7 +27,14 @@ export function SkillsPage() {
         setSkills(skillRes.skills);
         setProjects(projRes);
       })
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load skills');
+      })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadSkills();
   }, []);
 
   const projectNameBySlug = new Map(projects.map((p) => [p.slug, p.title.split('—')[0].trim()]));
@@ -87,6 +97,8 @@ export function SkillsPage() {
 
       {loading ? (
         <LoadingSkeleton rows={4} />
+      ) : errorMsg ? (
+        <ErrorBanner message={errorMsg} onRetry={loadSkills} />
       ) : filteredCategories.length === 0 ? (
         <EmptyState title="No skill categories" description="No skills found for this selection." />
       ) : (

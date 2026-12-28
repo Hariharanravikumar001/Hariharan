@@ -110,6 +110,9 @@ export function AboutPage() {
             const inst = [edu.college, edu.university]
               .filter((v) => v && !v.toLowerCase().includes('editable placeholder'))
               .join(' · ');
+            const genuineAchievements = (edu.achievements || []).filter(
+              (a) => a && !a.toLowerCase().includes('editable placeholder')
+            );
             return (
               <Card key={edu.ROWID || idx} className="p-6">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -126,6 +129,13 @@ export function AboutPage() {
                       <Badge key={cw}>{cw}</Badge>
                     ))}
                   </div>
+                )}
+                {genuineAchievements.length > 0 && (
+                  <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#475569]">
+                    {genuineAchievements.map((ach) => (
+                      <li key={ach}>{ach}</li>
+                    ))}
+                  </ul>
                 )}
               </Card>
             );

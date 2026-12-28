@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FolderKanban, Search } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ProjectCard } from '@/components/shared/ProjectCard';
-import { EmptyState, LoadingSkeleton } from '@/components/ui/primitives';
+import { EmptyState, ErrorBanner, LoadingSkeleton } from '@/components/ui/primitives';
 import { apiRequest } from '@/lib/api';
 import { PROJECT_FILTER_CATEGORIES, type Project } from '@/types/portfolio';
 
@@ -11,10 +11,13 @@ export function ProjectsPage() {
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setErrorMsg(null);
     const params = new URLSearchParams();
     if (activeCategory !== 'All') params.set('category', activeCategory);
     if (search.trim()) params.set('search', search.trim());
@@ -23,13 +26,16 @@ export function ProjectsPage() {
       .then((data) => {
         if (active) setProjects(data);
       })
+      .catch((err) => {
+        if (active) setErrorMsg(err instanceof Error ? err.message : 'Unable to load projects');
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [activeCategory, search]);
+  }, [activeCategory, search, reloadNonce]);
 
   return (
     <div className="w-full max-w-[1280px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
@@ -74,6 +80,8 @@ export function ProjectsPage() {
 
       {loading ? (
         <LoadingSkeleton rows={3} />
+      ) : errorMsg ? (
+        <ErrorBanner message={errorMsg} onRetry={() => setReloadNonce((n) => n + 1)} />
       ) : projects.length === 0 ? (
         <EmptyState
           title="No matching projects"

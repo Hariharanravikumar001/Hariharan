@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Card,
+  ErrorBanner,
   Input,
   LoadingSkeleton,
   Select,
@@ -22,6 +23,7 @@ import type {
 export function AdminEmailPage() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [templates, setTemplates] = useState<EmailTemplateRecord[]>([]);
   const [logs, setLogs] = useState<EmailLogRecord[]>([]);
@@ -47,6 +49,7 @@ export function AdminEmailPage() {
 
   const load = () => {
     setLoading(true);
+    setErrorMsg(null);
     Promise.all([
       apiRequest<SiteSettings>('/admin/settings'),
       apiRequest<EmailTemplateRecord[]>('/admin/email-templates'),
@@ -77,6 +80,9 @@ export function AdminEmailPage() {
             has_password: smtpRes.has_password,
           });
         }
+      })
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load email configuration');
       })
       .finally(() => setLoading(false));
   };
@@ -198,6 +204,7 @@ export function AdminEmailPage() {
   };
 
   if (loading) return <LoadingSkeleton rows={4} />;
+  if (errorMsg) return <ErrorBanner message={errorMsg} onRetry={load} />;
 
   return (
     <div className="space-y-6">

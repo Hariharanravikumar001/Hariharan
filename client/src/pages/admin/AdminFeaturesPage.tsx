@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Card,
+  ErrorBanner,
   Input,
   LoadingSkeleton,
   Select,
@@ -29,6 +30,7 @@ export function AdminFeaturesPage() {
   const { toast } = useToast();
   const { refresh } = usePortfolio();
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<SiteProfile | null>(null);
   const [highlights, setHighlights] = useState<FeatureHighlightItem[]>([]);
@@ -48,6 +50,9 @@ export function AdminFeaturesPage() {
           setInitialHighlights(list);
         }
         setProjects(projs);
+      })
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load features');
       })
       .finally(() => setLoading(false));
   }, []);
@@ -91,6 +96,7 @@ export function AdminFeaturesPage() {
   };
 
   if (loading) return <LoadingSkeleton rows={4} />;
+  if (errorMsg) return <ErrorBanner message={errorMsg} onRetry={() => window.location.reload()} />;
 
   return (
     <div className="space-y-8">
@@ -108,9 +114,9 @@ export function AdminFeaturesPage() {
             <Button type="button" variant="outline" onClick={handleCancel}>
               Cancel
             </Button>
-            <a href="#/" target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'outline' })}>
+            <Link to="/" target="_blank" rel="noreferrer" className={buttonVariants({ variant: 'outline' })}>
               <ExternalLink className="h-4 w-4" /> Preview Homepage
-            </a>
+            </Link>
             <Button type="submit" disabled={saving}>
               <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save Features'}
             </Button>

@@ -5,12 +5,14 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  ErrorBanner,
   Input,
   LoadingSkeleton,
   Modal,
   Select,
   Textarea,
 } from '@/components/ui/primitives';
+import { usePortfolio } from '@/context/PortfolioContext';
 import { useToast } from '@/context/ToastContext';
 import { apiRequest } from '@/lib/api';
 import type {
@@ -25,8 +27,12 @@ type Tab = 'education' | 'certifications' | 'experience' | 'testimonials';
 
 export function AdminCredentialsPage() {
   const { toast } = useToast();
+  const { refresh } = usePortfolio();
   const [tab, setTab] = useState<Tab>('education');
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
   const [education, setEducation] = useState<EducationRecord[]>([]);
   const [certs, setCerts] = useState<CertificationRecord[]>([]);
   const [experience, setExperience] = useState<ExperienceRecord[]>([]);
@@ -34,12 +40,19 @@ export function AdminCredentialsPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ endpoint: string; name: string } | null>(null);
 
   const [eduModal, setEduModal] = useState<Partial<EducationRecord> | null>(null);
+  const [courseworkText, setCourseworkText] = useState('');
+  const [achievementsText, setAchievementsText] = useState('');
+
   const [certModal, setCertModal] = useState<Partial<CertificationRecord> | null>(null);
+
   const [expModal, setExpModal] = useState<Partial<ExperienceRecord> | null>(null);
+  const [highlightsText, setHighlightsText] = useState('');
+
   const [testModal, setTestModal] = useState<Partial<TestimonialRecord> | null>(null);
 
   const load = () => {
     setLoading(true);
+    setErrorMsg(null);
     Promise.all([
       apiRequest<EducationRecord[]>('/admin/education'),
       apiRequest<CertificationRecord[]>('/admin/certifications'),
@@ -52,12 +65,50 @@ export function AdminCredentialsPage() {
         setExperience(ex);
         setTestimonials(te);
       })
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load credentials');
+      })
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
     load();
   }, []);
+
+  const openEduModal = (ed?: EducationRecord) => {
+    const target = ed || {
+      degree: '',
+      department: '',
+      college: '',
+      university: '',
+      graduation_year: '2026',
+      achievements: [],
+      coursework: [],
+      display_order: education.length + 1,
+      is_published: true,
+    };
+    setEduModal(target);
+    setCourseworkText((target.coursework || []).join(', '));
+    setAchievementsText((target.achievements || []).join('\n'));
+  };
+
+  const openExpModal = (ex?: ExperienceRecord) => {
+    const target = ex || {
+      record_type: 'Academic Project' as ExperienceRecordType,
+      title: '',
+      organization: '',
+      location: '',
+      start_date: '',
+      end_date: '',
+      is_current: false,
+      description: '',
+      highlights: [],
+      display_order: experience.length + 1,
+      is_published: true,
+    };
+    setExpModal(target);
+    setHighlightsText((target.highlights || []).join('\n'));
+  };
 
   const uploadCertFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -73,7 +124,11 @@ export function AdminCredentialsPage() {
       setCertModal({ ...certModal, file_object_key: res.object_key, file_mime: res.content_type });
       toast({ variant: 'success', title: 'Certificate uploaded' });
     } catch (err) {
-      toast({ variant: 'error', title: 'Upload failed', description: String(err) });
+      toast({
+        variant: 'error',
+        title: 'Upload failed',
+        description: err instanceof Error ? err.message : String(err),
+      });
     }
   };
 
@@ -83,10 +138,10 @@ export function AdminCredentialsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">
+          <h1 className="font-display text-2xl font-bold text-[#172B4D]">
             Education, Certifications, Experience &amp; Testimonials
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[#64748B]">
             Manage verified credentials cleanly without fabricating records.
           </p>
         </div>
@@ -103,10 +158,10 @@ export function AdminCredentialsPage() {
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+              className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 tab === id
-                  ? 'bg-[var(--accent)] text-white'
-                  : 'border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+                  ? 'bg-[#2563EB] text-white'
+                  : 'border border-[#E5E7EB] bg-white text-[#475569] hover:bg-[#F5F7FA]'
               }`}
             >
               {label}
@@ -115,35 +170,29 @@ export function AdminCredentialsPage() {
         </div>
       </div>
 
+      {errorMsg && <ErrorBanner message={errorMsg} onRetry={load} />}
+
       {tab === 'education' && (
         <div className="space-y-4">
-          <Button
-            onClick={() =>
-              setEduModal({
-                degree: '',
-                department: '',
-                college: '',
-                university: '',
-                graduation_year: '2026',
-                achievements: [],
-                coursework: [],
-                display_order: education.length + 1,
-                is_published: true,
-              })
-            }
-          >
+          <Button onClick={() => openEduModal()}>
             <Plus className="h-4 w-4" /> Add Education
           </Button>
           {education.map((ed) => (
             <Card key={ed.ROWID} className="flex flex-wrap items-center justify-between gap-3 p-5">
-              <div>
-                <h2 className="font-display font-bold">{ed.degree}</h2>
-                <p className="text-xs text-slate-500">
-                  {ed.college} · {ed.university} · Class of {ed.graduation_year}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display font-bold text-[#172B4D]">{ed.degree}</h2>
+                  <Badge variant={ed.is_published ? 'success' : 'default'}>
+                    {ed.is_published ? 'Published' : 'Draft'}
+                  </Badge>
+                </div>
+                <p className="text-xs text-[#64748B]">
+                  {ed.department} · Class of {ed.graduation_year}
+                  {ed.college ? ` · ${ed.college}` : ''}
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => setEduModal(ed)}>
+                <Button variant="outline" size="sm" onClick={() => openEduModal(ed)}>
                   Edit
                 </Button>
                 <Button
@@ -183,9 +232,14 @@ export function AdminCredentialsPage() {
           </Button>
           {certs.map((c) => (
             <Card key={c.ROWID} className="flex flex-wrap items-center justify-between gap-3 p-5">
-              <div>
-                <h2 className="font-display font-bold">{c.title}</h2>
-                <p className="text-xs text-slate-500">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display font-bold text-[#172B4D]">{c.title}</h2>
+                  <Badge variant={c.is_published ? 'success' : 'default'}>
+                    {c.is_published ? 'Published' : 'Draft'}
+                  </Badge>
+                </div>
+                <p className="text-xs text-[#64748B]">
                   {c.issuing_org} · ID: {c.credential_id || '—'}
                 </p>
               </div>
@@ -213,34 +267,23 @@ export function AdminCredentialsPage() {
 
       {tab === 'experience' && (
         <div className="space-y-4">
-          <Button
-            onClick={() =>
-              setExpModal({
-                record_type: 'Academic Project',
-                title: '',
-                organization: '',
-                location: '',
-                start_date: '',
-                end_date: '',
-                is_current: false,
-                description: '',
-                highlights: [],
-                display_order: experience.length + 1,
-                is_published: true,
-              })
-            }
-          >
+          <Button onClick={() => openExpModal()}>
             <Plus className="h-4 w-4" /> Add Experience
           </Button>
           {experience.map((ex) => (
             <Card key={ex.ROWID} className="flex flex-wrap items-center justify-between gap-3 p-5">
-              <div>
-                <Badge variant="accent">{ex.record_type}</Badge>
-                <h2 className="mt-1 font-display font-bold">{ex.title}</h2>
-                <p className="text-xs text-slate-500">{ex.organization}</p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="accent">{ex.record_type}</Badge>
+                  <Badge variant={ex.is_published ? 'success' : 'default'}>
+                    {ex.is_published ? 'Published' : 'Draft'}
+                  </Badge>
+                </div>
+                <h2 className="mt-1 font-display font-bold text-[#172B4D]">{ex.title}</h2>
+                <p className="text-xs text-[#64748B]">{ex.organization}</p>
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => setExpModal(ex)}>
+                <Button variant="outline" size="sm" onClick={() => openExpModal(ex)}>
                   Edit
                 </Button>
                 <Button
@@ -278,9 +321,14 @@ export function AdminCredentialsPage() {
           </Button>
           {testimonials.map((t) => (
             <Card key={t.ROWID} className="flex flex-wrap items-center justify-between gap-3 p-5">
-              <div>
-                <h2 className="font-display font-bold">{t.author_name}</h2>
-                <p className="text-xs text-slate-500">{t.quote}</p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display font-bold text-[#172B4D]">{t.author_name}</h2>
+                  <Badge variant={t.is_published ? 'success' : 'default'}>
+                    {t.is_published ? 'Published' : 'Draft'}
+                  </Badge>
+                </div>
+                <p className="text-xs text-[#64748B]">{t.quote}</p>
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={() => setTestModal(t)}>
@@ -310,19 +358,42 @@ export function AdminCredentialsPage() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (eduModal.ROWID) {
-                await apiRequest(`/admin/education/${eduModal.ROWID}`, {
-                  method: 'PUT',
-                  body: JSON.stringify(eduModal),
+              setSaving(true);
+              try {
+                const payload = {
+                  ...eduModal,
+                  coursework: courseworkText
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                  achievements: achievementsText
+                    .split('\n')
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                };
+                if (eduModal.ROWID) {
+                  await apiRequest(`/admin/education/${eduModal.ROWID}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload),
+                  });
+                } else {
+                  await apiRequest('/admin/education', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                  });
+                }
+                toast({ variant: 'success', title: 'Education record saved' });
+                setEduModal(null);
+                load();
+              } catch (err) {
+                toast({
+                  variant: 'error',
+                  title: 'Save failed',
+                  description: err instanceof Error ? err.message : String(err),
                 });
-              } else {
-                await apiRequest('/admin/education', {
-                  method: 'POST',
-                  body: JSON.stringify(eduModal),
-                });
+              } finally {
+                setSaving(false);
               }
-              setEduModal(null);
-              load();
             }}
             className="space-y-3"
           >
@@ -360,29 +431,29 @@ export function AdminCredentialsPage() {
             <Textarea
               label="Coursework (comma separated)"
               placeholder="Operating Systems, Computer Networks, DBMS"
-              value={(eduModal.coursework || []).join(', ')}
-              onChange={(e) =>
-                setEduModal({
-                  ...eduModal,
-                  coursework: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
-                })
-              }
+              value={courseworkText}
+              onChange={(e) => setCourseworkText(e.target.value)}
             />
             <Textarea
               label="Achievements (one per line)"
-              value={(eduModal.achievements || []).join('\n')}
-              onChange={(e) =>
-                setEduModal({
-                  ...eduModal,
-                  achievements: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
-                })
-              }
+              value={achievementsText}
+              onChange={(e) => setAchievementsText(e.target.value)}
             />
+            <label className="flex items-center gap-2 text-sm text-[#172B4D]">
+              <input
+                type="checkbox"
+                checked={eduModal.is_published !== false}
+                onChange={(e) => setEduModal({ ...eduModal, is_published: e.target.checked })}
+              />
+              Published
+            </label>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setEduModal(null)}>
                 Cancel
               </Button>
-              <Button type="submit">Save Education</Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Save Education'}
+              </Button>
             </div>
           </form>
         )}
@@ -398,19 +469,32 @@ export function AdminCredentialsPage() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (certModal.ROWID) {
-                await apiRequest(`/admin/certifications/${certModal.ROWID}`, {
-                  method: 'PUT',
-                  body: JSON.stringify(certModal),
+              setSaving(true);
+              try {
+                if (certModal.ROWID) {
+                  await apiRequest(`/admin/certifications/${certModal.ROWID}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(certModal),
+                  });
+                } else {
+                  await apiRequest('/admin/certifications', {
+                    method: 'POST',
+                    body: JSON.stringify(certModal),
+                  });
+                }
+                await refresh();
+                toast({ variant: 'success', title: 'Certification saved' });
+                setCertModal(null);
+                load();
+              } catch (err) {
+                toast({
+                  variant: 'error',
+                  title: 'Save failed',
+                  description: err instanceof Error ? err.message : String(err),
                 });
-              } else {
-                await apiRequest('/admin/certifications', {
-                  method: 'POST',
-                  body: JSON.stringify(certModal),
-                });
+              } finally {
+                setSaving(false);
               }
-              setCertModal(null);
-              load();
             }}
             className="space-y-3"
           >
@@ -448,7 +532,7 @@ export function AdminCredentialsPage() {
               value={certModal.verification_url || ''}
               onChange={(e) => setCertModal({ ...certModal, verification_url: e.target.value })}
             />
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E5E7EB] px-3 py-2 text-xs text-[#172B4D] hover:bg-[#F5F7FA]">
               <Upload className="h-4 w-4" /> Upload Certificate (PDF/Image)
               <input
                 type="file"
@@ -460,7 +544,22 @@ export function AdminCredentialsPage() {
             {certModal.file_object_key && (
               <p className="text-xs text-emerald-600">Attached: {certModal.file_object_key}</p>
             )}
-            <Button type="submit">Save Certification</Button>
+            <label className="flex items-center gap-2 text-sm text-[#172B4D]">
+              <input
+                type="checkbox"
+                checked={certModal.is_published !== false}
+                onChange={(e) => setCertModal({ ...certModal, is_published: e.target.checked })}
+              />
+              Published
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setCertModal(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Save Certification'}
+              </Button>
+            </div>
           </form>
         )}
       </Modal>
@@ -471,19 +570,38 @@ export function AdminCredentialsPage() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (expModal.ROWID) {
-                await apiRequest(`/admin/experience/${expModal.ROWID}`, {
-                  method: 'PUT',
-                  body: JSON.stringify(expModal),
+              setSaving(true);
+              try {
+                const payload = {
+                  ...expModal,
+                  highlights: highlightsText
+                    .split('\n')
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                };
+                if (expModal.ROWID) {
+                  await apiRequest(`/admin/experience/${expModal.ROWID}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload),
+                  });
+                } else {
+                  await apiRequest('/admin/experience', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                  });
+                }
+                toast({ variant: 'success', title: 'Experience record saved' });
+                setExpModal(null);
+                load();
+              } catch (err) {
+                toast({
+                  variant: 'error',
+                  title: 'Save failed',
+                  description: err instanceof Error ? err.message : String(err),
                 });
-              } else {
-                await apiRequest('/admin/experience', {
-                  method: 'POST',
-                  body: JSON.stringify(expModal),
-                });
+              } finally {
+                setSaving(false);
               }
-              setExpModal(null);
-              load();
             }}
             className="space-y-3"
           >
@@ -535,15 +653,25 @@ export function AdminCredentialsPage() {
             <Textarea
               rows={3}
               label="Highlights (one per line)"
-              value={(expModal.highlights || []).join('\n')}
-              onChange={(e) =>
-                setExpModal({
-                  ...expModal,
-                  highlights: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
-                })
-              }
+              value={highlightsText}
+              onChange={(e) => setHighlightsText(e.target.value)}
             />
-            <Button type="submit">Save Record</Button>
+            <label className="flex items-center gap-2 text-sm text-[#172B4D]">
+              <input
+                type="checkbox"
+                checked={expModal.is_published !== false}
+                onChange={(e) => setExpModal({ ...expModal, is_published: e.target.checked })}
+              />
+              Published
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setExpModal(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Save Record'}
+              </Button>
+            </div>
           </form>
         )}
       </Modal>
@@ -558,19 +686,35 @@ export function AdminCredentialsPage() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (testModal.ROWID) {
-                await apiRequest(`/admin/testimonials/${testModal.ROWID}`, {
-                  method: 'PUT',
-                  body: JSON.stringify(testModal),
-                });
-              } else {
-                await apiRequest('/admin/testimonials', {
-                  method: 'POST',
-                  body: JSON.stringify(testModal),
-                });
+              if ((testModal.quote || '').trim().length < 10) {
+                toast({ variant: 'error', title: 'Quote must be at least 10 characters.' });
+                return;
               }
-              setTestModal(null);
-              load();
+              setSaving(true);
+              try {
+                if (testModal.ROWID) {
+                  await apiRequest(`/admin/testimonials/${testModal.ROWID}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(testModal),
+                  });
+                } else {
+                  await apiRequest('/admin/testimonials', {
+                    method: 'POST',
+                    body: JSON.stringify(testModal),
+                  });
+                }
+                toast({ variant: 'success', title: 'Testimonial saved' });
+                setTestModal(null);
+                load();
+              } catch (err) {
+                toast({
+                  variant: 'error',
+                  title: 'Save failed',
+                  description: err instanceof Error ? err.message : String(err),
+                });
+              } finally {
+                setSaving(false);
+              }
             }}
             className="space-y-3"
           >
@@ -588,11 +732,11 @@ export function AdminCredentialsPage() {
             <Textarea
               required
               rows={3}
-              label="Genuine Endorsement Quote"
+              label="Genuine Endorsement Quote (min 10 characters)"
               value={testModal.quote || ''}
               onChange={(e) => setTestModal({ ...testModal, quote: e.target.value })}
             />
-            <div className="flex gap-4 text-sm">
+            <div className="flex gap-4 text-sm text-[#172B4D]">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -610,7 +754,14 @@ export function AdminCredentialsPage() {
                 Published
               </label>
             </div>
-            <Button type="submit">Save Testimonial</Button>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setTestModal(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? 'Saving...' : 'Save Testimonial'}
+              </Button>
+            </div>
           </form>
         )}
       </Modal>
@@ -620,10 +771,19 @@ export function AdminCredentialsPage() {
         title="Delete Record"
         message={`Delete "${deleteTarget?.name}"?`}
         onConfirm={async () => {
-          if (deleteTarget) {
+          if (!deleteTarget) return;
+          try {
             await apiRequest(deleteTarget.endpoint, { method: 'DELETE' });
+            await refresh();
+            toast({ variant: 'success', title: 'Record deleted' });
             setDeleteTarget(null);
             load();
+          } catch (err) {
+            toast({
+              variant: 'error',
+              title: 'Delete failed',
+              description: err instanceof Error ? err.message : String(err),
+            });
           }
         }}
         onCancel={() => setDeleteTarget(null)}

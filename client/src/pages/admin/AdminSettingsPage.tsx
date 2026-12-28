@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ExternalLink, Globe, KeyRound, Save, Upload } from 'lucide-react';
-import { Button, Card, Input, LoadingSkeleton, Select, Textarea, buttonVariants } from '@/components/ui/primitives';
+import { Button, Card, ErrorBanner, Input, LoadingSkeleton, Select, Textarea, buttonVariants } from '@/components/ui/primitives';
 import { usePortfolio } from '@/context/PortfolioContext';
 import { useToast } from '@/context/ToastContext';
 import { API_BASE, apiRequest, getAssetUrl } from '@/lib/api';
@@ -48,6 +48,7 @@ export function AdminSettingsPage() {
   const { refresh } = usePortfolio();
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploadingOg, setUploadingOg] = useState(false);
   const [secEmail, setSecEmail] = useState('');
@@ -72,6 +73,9 @@ export function AdminSettingsPage() {
           setSecEmail(sec.email);
           setSecRegNo(sec.registered_number);
         }
+      })
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load settings');
       })
       .finally(() => setLoading(false));
   }, []);
@@ -172,6 +176,7 @@ export function AdminSettingsPage() {
   };
 
   if (loading) return <LoadingSkeleton rows={4} />;
+  if (errorMsg) return <ErrorBanner message={errorMsg} onRetry={() => window.location.reload()} />;
   if (!settings) return null;
 
   return (

@@ -204,7 +204,7 @@ export function AdminForgotPasswordPage() {
 
               <div className="flex justify-between pt-1 text-xs">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setStep('email')}>
-                  Change Email
+                  Back
                 </Button>
                 <Button
                   type="button"

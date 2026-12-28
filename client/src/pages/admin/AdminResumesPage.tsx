@@ -15,6 +15,7 @@ import {
   Card,
   ConfirmDialog,
   EmptyState,
+  ErrorBanner,
   Input,
   LoadingSkeleton,
   Modal,
@@ -22,6 +23,7 @@ import {
   Textarea,
 } from '@/components/ui/primitives';
 import { PdfPreviewModal } from '@/components/shared/PdfPreviewModal';
+import { usePortfolio } from '@/context/PortfolioContext';
 import { useToast } from '@/context/ToastContext';
 import { apiRequest } from '@/lib/api';
 import { formatBytes, formatDate } from '@/lib/utils';
@@ -29,8 +31,10 @@ import { RESUME_CATEGORIES, type ResumeRecord } from '@/types/portfolio';
 
 export function AdminResumesPage() {
   const { toast } = useToast();
+  const { refresh } = usePortfolio();
   const [resumes, setResumes] = useState<ResumeRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [replaceTarget, setReplaceTarget] = useState<ResumeRecord | null>(null);
   const [historyTarget, setHistoryTarget] = useState<ResumeRecord | null>(null);
@@ -52,8 +56,12 @@ export function AdminResumesPage() {
 
   const load = () => {
     setLoading(true);
+    setErrorMsg(null);
     apiRequest<ResumeRecord[]>('/admin/resumes')
       .then(setResumes)
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load resumes');
+      })
       .finally(() => setLoading(false));
   };
 
@@ -84,6 +92,7 @@ export function AdminResumesPage() {
       await apiRequest('/admin/resumes', { method: 'POST', body: fd });
       setUploadOpen(false);
       setPdfFile(null);
+      await refresh();
       toast({ variant: 'success', title: 'Resume PDF uploaded to Catalyst Stratus' });
       load();
     } catch (err) {
@@ -112,6 +121,7 @@ export function AdminResumesPage() {
       await apiRequest(`/admin/resumes/${replaceTarget.ROWID}`, { method: 'PUT', body: fd });
       setReplaceTarget(null);
       setPdfFile(null);
+      await refresh();
       toast({ variant: 'success', title: 'Resume updated' });
       load();
     } catch (err) {
@@ -123,32 +133,46 @@ export function AdminResumesPage() {
 
   const toggleFlag = async (r: ResumeRecord, field: 'is_published' | 'is_featured' | 'is_recommended') => {
     if (!r.ROWID) return;
-    await apiRequest(`/admin/resumes/${r.ROWID}`, {
-      method: 'PUT',
-      body: JSON.stringify({ [field]: !r[field] }),
-    });
-    load();
+    try {
+      await apiRequest(`/admin/resumes/${r.ROWID}`, {
+        method: 'PUT',
+        body: JSON.stringify({ [field]: !r[field] }),
+      });
+      await refresh();
+      toast({ variant: 'success', title: 'Resume status updated' });
+      load();
+    } catch (err) {
+      toast({ variant: 'error', title: 'Update failed', description: String(err) });
+    }
   };
 
   const moveResume = async (idx: number, dir: -1 | 1) => {
     const target = idx + dir;
     if (target < 0 || target >= resumes.length) return;
+    const prev = resumes;
     const copy = [...resumes];
     const [moved] = copy.splice(idx, 1);
     copy.splice(target, 0, moved);
     setResumes(copy);
-    await apiRequest('/admin/resumes/reorder', {
-      method: 'PUT',
-      body: JSON.stringify({
-        items: copy.map((r, i) => ({ ROWID: String(r.ROWID), display_order: i + 1 })),
-      }),
-    });
+    try {
+      await apiRequest('/admin/resumes/reorder', {
+        method: 'PUT',
+        body: JSON.stringify({
+          items: copy.map((r, i) => ({ ROWID: String(r.ROWID), display_order: i + 1 })),
+        }),
+      });
+      await refresh();
+    } catch (err) {
+      setResumes(prev);
+      toast({ variant: 'error', title: 'Reorder failed', description: String(err) });
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={3} />;
 
   return (
     <div className="space-y-6">
+      {errorMsg && <ErrorBanner message={errorMsg} onRetry={load} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">Resume Manager</h1>
@@ -466,11 +490,15 @@ export function AdminResumesPage() {
         title="Delete Resume"
         message={`Delete "${deleteTarget?.title}" and all version files from Catalyst Stratus?`}
         onConfirm={async () => {
-          if (deleteTarget?.ROWID) {
+          if (!deleteTarget?.ROWID) return;
+          try {
             await apiRequest(`/admin/resumes/${deleteTarget.ROWID}`, { method: 'DELETE' });
             setDeleteTarget(null);
+            await refresh();
             toast({ variant: 'success', title: 'Resume deleted' });
             load();
+          } catch (err) {
+            toast({ variant: 'error', title: 'Delete failed', description: String(err) });
           }
         }}
         onCancel={() => setDeleteTarget(null)}

@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  ErrorBanner,
   Input,
   LoadingSkeleton,
   Modal,
@@ -12,6 +13,7 @@ import {
   Textarea,
   buttonVariants,
 } from '@/components/ui/primitives';
+import { usePortfolio } from '@/context/PortfolioContext';
 import { useToast } from '@/context/ToastContext';
 import { apiRequest, getAssetUrl } from '@/lib/api';
 import {
@@ -48,8 +50,10 @@ const EMPTY_PROJECT: Omit<Project, 'slug'> & { slug: string } = {
 
 export function AdminProjectsPage() {
   const { toast } = useToast();
+  const { refresh } = usePortfolio();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Project>(EMPTY_PROJECT);
   const [techInput, setTechInput] = useState('');
@@ -61,8 +65,12 @@ export function AdminProjectsPage() {
 
   const load = () => {
     setLoading(true);
+    setErrorMsg(null);
     apiRequest<Project[]>('/admin/projects')
       .then(setProjects)
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load projects');
+      })
       .finally(() => setLoading(false));
   };
 
@@ -113,6 +121,7 @@ export function AdminProjectsPage() {
         });
       }
       setModalOpen(false);
+      await refresh();
       toast({ variant: 'success', title: 'Project saved' });
       load();
     } catch (err) {
@@ -124,15 +133,20 @@ export function AdminProjectsPage() {
 
   const togglePublish = async (p: Project) => {
     if (!p.ROWID) return;
-    await apiRequest(`/admin/projects/${p.ROWID}`, {
-      method: 'PUT',
-      body: JSON.stringify({ is_published: !p.is_published }),
-    });
-    toast({
-      variant: 'success',
-      title: p.is_published ? 'Project unpublished' : 'Project published',
-    });
-    load();
+    try {
+      await apiRequest(`/admin/projects/${p.ROWID}`, {
+        method: 'PUT',
+        body: JSON.stringify({ is_published: !p.is_published }),
+      });
+      await refresh();
+      toast({
+        variant: 'success',
+        title: p.is_published ? 'Project unpublished' : 'Project published',
+      });
+      load();
+    } catch (err) {
+      toast({ variant: 'error', title: 'Update failed', description: String(err) });
+    }
   };
 
   const uploadScreenshot = async (project: Project, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -167,6 +181,7 @@ export function AdminProjectsPage() {
 
   return (
     <div className="space-y-6">
+      {errorMsg && <ErrorBanner message={errorMsg} onRetry={load} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#172B4D]">Project Manager</h1>
@@ -205,8 +220,13 @@ export function AdminProjectsPage() {
                       type="button"
                       aria-label="Delete screenshot"
                       onClick={async () => {
-                        await apiRequest(`/admin/projects/images/${img.ROWID}`, { method: 'DELETE' });
-                        load();
+                        try {
+                          await apiRequest(`/admin/projects/images/${img.ROWID}`, { method: 'DELETE' });
+                          toast({ variant: 'success', title: 'Screenshot removed' });
+                          load();
+                        } catch (err) {
+                          toast({ variant: 'error', title: 'Delete failed', description: String(err) });
+                        }
                       }}
                       className="absolute right-1 top-1 rounded bg-slate-900/75 p-0.5 text-white"
                     >
@@ -487,10 +507,15 @@ export function AdminProjectsPage() {
         title="Delete Project"
         message={`Delete "${deleteTarget?.title}" permanently?`}
         onConfirm={async () => {
-          if (deleteTarget?.ROWID) {
+          if (!deleteTarget?.ROWID) return;
+          try {
             await apiRequest(`/admin/projects/${deleteTarget.ROWID}`, { method: 'DELETE' });
+            await refresh();
+            toast({ variant: 'success', title: 'Project deleted' });
             setDeleteTarget(null);
             load();
+          } catch (err) {
+            toast({ variant: 'error', title: 'Delete failed', description: String(err) });
           }
         }}
         onCancel={() => setDeleteTarget(null)}

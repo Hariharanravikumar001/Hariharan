@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, Save, Trash2, Upload } from 'lucide-react';
-import { Button, Card, Input, LoadingSkeleton, Textarea, buttonVariants } from '@/components/ui/primitives';
+import { Button, Card, ErrorBanner, Input, LoadingSkeleton, Textarea, buttonVariants } from '@/components/ui/primitives';
 import { usePortfolio } from '@/context/PortfolioContext';
 import { useToast } from '@/context/ToastContext';
 import { apiRequest, getAssetUrl } from '@/lib/api';
@@ -10,6 +11,7 @@ export function AdminProfilePage() {
   const { toast } = useToast();
   const { refresh } = usePortfolio();
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [initialProfile, setInitialProfile] = useState<SiteProfile | null>(null);
@@ -26,6 +28,9 @@ export function AdminProfilePage() {
           setRolesText(data.animated_roles.join(', '));
           setStrengthsText(data.strengths.join('\n'));
         }
+      })
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load profile');
       })
       .finally(() => setLoading(false));
   }, []);
@@ -98,6 +103,7 @@ export function AdminProfilePage() {
   };
 
   if (loading) return <LoadingSkeleton rows={4} />;
+  if (errorMsg) return <ErrorBanner message={errorMsg} onRetry={() => window.location.reload()} />;
   if (!profile) return <p className="text-sm text-slate-500">Profile record not initialized.</p>;
 
   return (
@@ -113,14 +119,14 @@ export function AdminProfilePage() {
           <Button type="button" variant="outline" onClick={handleCancel}>
             Cancel
           </Button>
-          <a
-            href="#/"
+          <Link
+            to="/"
             target="_blank"
             rel="noreferrer"
             className={buttonVariants({ variant: 'outline' })}
           >
             Preview Site
-          </a>
+          </Link>
           <Button type="submit" disabled={saving}>
             <Save className="h-4 w-4" />
             {saving ? 'Saving...' : 'Save Changes'}
@@ -142,16 +148,28 @@ export function AdminProfilePage() {
             </div>
           )}
           <div>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
-              <Upload className="h-4 w-4" />
-              {uploading ? 'Uploading...' : 'Upload Profile Photo'}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                onChange={handleAvatarUpload}
-              />
-            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                <Upload className="h-4 w-4" />
+                {uploading ? 'Uploading...' : 'Upload Profile Photo'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={handleAvatarUpload}
+                />
+              </label>
+              {profile.avatar_object_key && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setProfile({ ...profile, avatar_object_key: '' })}
+                >
+                  Remove Photo
+                </Button>
+              )}
+            </div>
             <p className="mt-1 text-xs text-slate-500">PNG, JPG, or WebP up to 5 MB.</p>
           </div>
         </div>

@@ -367,4 +367,54 @@ describe('portfolio_api security and functional integration tests', () => {
     assert.equal(statusRes.body.data.selected_provider, 'smtp');
     assert.equal(statusRes.body.data.smtp_ready, true);
   });
+
+  it('supports Admin Inbox manual/log reply and project updates cleanly', async () => {
+    const { app } = createTestHarness();
+    await request(app).get('/api/portfolio/bootstrap');
+
+    const contactRes = await request(app).post('/api/portfolio/contact').send({
+      full_name: 'Recruiter QA',
+      email: 'recruiter@example.com',
+      enquiry_type: 'Job opportunity',
+      message: 'Testing admin inbox reply and status update flow.',
+      consent_accepted: true,
+    });
+    assert.equal(contactRes.status, 201);
+
+    const msgsRes = await request(app)
+      .get('/api/admin/messages')
+      .set('x-test-role', 'App Administrator');
+    assert.equal(msgsRes.status, 200);
+    const msgId = msgsRes.body.data[0].ROWID;
+
+    const manualReply = await request(app)
+      .post(`/api/admin/messages/${msgId}/reply`)
+      .set('x-test-role', 'App Administrator')
+      .send({
+        subject: 'Re: Job opportunity',
+        body: 'Thanks for reaching out — replying via external email client.',
+        log_only: true,
+      });
+    assert.equal(manualReply.status, 200);
+    assert.equal(manualReply.body.data.status, 'logged');
+
+    const updatedMsgs = await request(app)
+      .get('/api/admin/messages')
+      .set('x-test-role', 'App Administrator');
+    assert.equal(updatedMsgs.body.data[0].status, 'Replied');
+    assert.ok(String(updatedMsgs.body.data[0].private_notes).includes('Manual Reply'));
+
+    const projectsRes = await request(app)
+      .get('/api/admin/projects')
+      .set('x-test-role', 'App Administrator');
+    const firstProject = projectsRes.body.data[0];
+    const updateProj = await request(app)
+      .put(`/api/admin/projects/${firstProject.ROWID}`)
+      .set('x-test-role', 'App Administrator')
+      .send({
+        ...firstProject,
+        summary: `${firstProject.summary} Verified.`,
+      });
+    assert.equal(updateProj.status, 200);
+  });
 });

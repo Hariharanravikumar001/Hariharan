@@ -5,21 +5,25 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  ErrorBanner,
   Input,
   LoadingSkeleton,
   Modal,
   Select,
   Textarea,
 } from '@/components/ui/primitives';
+import { usePortfolio } from '@/context/PortfolioContext';
 import { useToast } from '@/context/ToastContext';
 import { apiRequest } from '@/lib/api';
 import type { Skill, SkillCategory } from '@/types/portfolio';
 
 export function AdminSkillsPage() {
   const { toast } = useToast();
+  const { refresh } = usePortfolio();
   const [categories, setCategories] = useState<SkillCategory[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [skillModalOpen, setSkillModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'cat' | 'skill'; id: string; name: string } | null>(null);
@@ -38,6 +42,7 @@ export function AdminSkillsPage() {
 
   const load = () => {
     setLoading(true);
+    setErrorMsg(null);
     Promise.all([
       apiRequest<SkillCategory[]>('/admin/skill-categories'),
       apiRequest<Skill[]>('/admin/skills'),
@@ -45,6 +50,9 @@ export function AdminSkillsPage() {
       .then(([cats, sks]) => {
         setCategories(cats);
         setSkills(sks);
+      })
+      .catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to load skills');
       })
       .finally(() => setLoading(false));
   };
@@ -109,6 +117,7 @@ export function AdminSkillsPage() {
         });
       }
       setSkillModalOpen(false);
+      await refresh();
       toast({ variant: 'success', title: 'Skill saved' });
       load();
     } catch (err) {
@@ -119,15 +128,21 @@ export function AdminSkillsPage() {
   const moveSkill = async (idx: number, dir: -1 | 1) => {
     const target = idx + dir;
     if (target < 0 || target >= skills.length) return;
+    const prev = skills;
     const copy = [...skills];
     const [moved] = copy.splice(idx, 1);
     copy.splice(target, 0, moved);
     const items = copy.map((s, i) => ({ ROWID: String(s.ROWID), display_order: i + 1 }));
     setSkills(copy);
-    await apiRequest('/admin/skills/reorder', {
-      method: 'PUT',
-      body: JSON.stringify({ items }),
-    });
+    try {
+      await apiRequest('/admin/skills/reorder', {
+        method: 'PUT',
+        body: JSON.stringify({ items }),
+      });
+    } catch (err) {
+      setSkills(prev);
+      toast({ variant: 'error', title: 'Reorder failed', description: String(err) });
+    }
   };
 
   const confirmDelete = async () => {
@@ -136,16 +151,22 @@ export function AdminSkillsPage() {
       deleteTarget.type === 'cat'
         ? `/admin/skill-categories/${deleteTarget.id}`
         : `/admin/skills/${deleteTarget.id}`;
-    await apiRequest(path, { method: 'DELETE' });
-    setDeleteTarget(null);
-    toast({ variant: 'success', title: 'Deleted' });
-    load();
+    try {
+      await apiRequest(path, { method: 'DELETE' });
+      setDeleteTarget(null);
+      await refresh();
+      toast({ variant: 'success', title: 'Deleted' });
+      load();
+    } catch (err) {
+      toast({ variant: 'error', title: 'Delete failed', description: String(err) });
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={4} />;
 
   return (
     <div className="space-y-6">
+      {errorMsg && <ErrorBanner message={errorMsg} onRetry={load} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">Skills Manager</h1>

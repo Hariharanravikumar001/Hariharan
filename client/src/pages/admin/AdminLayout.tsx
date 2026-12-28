@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link, NavLink, Navigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, NavLink, Navigate, useLocation } from 'react-router-dom';
 import {
   Activity,
   Award,
@@ -46,6 +46,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   const { authenticated, isAdmin, user, loading, checked, refreshAuth, signOut } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
 
   useEffect(() => {
     if (!checked) {
@@ -53,12 +54,24 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     }
   }, [checked, refreshAuth]);
 
-  useEffect(() => {
+  const refreshUnread = useCallback(() => {
     if (!authenticated || !isAdmin) return;
     apiRequest<{ counts: { unread_enquiries: number } }>('/admin/dashboard')
       .then((res) => setUnreadCount(res.counts.unread_enquiries || 0))
       .catch(() => {});
   }, [authenticated, isAdmin]);
+
+  useEffect(() => {
+    refreshUnread();
+  }, [refreshUnread, location.pathname]);
+
+  useEffect(() => {
+    const onInboxUpdated = () => {
+      refreshUnread();
+    };
+    window.addEventListener('portfolio:inbox-updated', onInboxUpdated);
+    return () => window.removeEventListener('portfolio:inbox-updated', onInboxUpdated);
+  }, [refreshUnread]);
 
   if (!checked || loading) {
     return (
@@ -216,14 +229,19 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      'rounded-lg px-3 py-2 text-xs font-medium',
+                      'flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium',
                       isActive
                         ? 'bg-[var(--accent)] text-white'
                         : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300'
                     )
                   }
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {item.to === '/admin/inbox' && unreadCount > 0 && (
+                    <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Archive,
@@ -54,6 +54,11 @@ export function AdminInboxPage() {
   const [replying, setReplying] = useState(false);
   const [savingNotes, setSavingNotes] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ContactMessageRecord | null>(null);
+  const autoMarkedRef = useRef<Set<string>>(new Set());
+
+  const notifyInboxUpdated = () => {
+    window.dispatchEvent(new CustomEvent('portfolio:inbox-updated'));
+  };
 
   const load = () => {
     setLoading(true);
@@ -116,6 +121,7 @@ export function AdminInboxPage() {
       });
       setSelected(updated);
       setMessages((prev) => prev.map((item) => (item.ROWID === updated.ROWID ? updated : item)));
+      notifyInboxUpdated();
       if (successTitle) {
         toast({ variant: 'success', title: successTitle });
       }
@@ -127,6 +133,13 @@ export function AdminInboxPage() {
       });
     }
   };
+
+  useEffect(() => {
+    if (!selected?.ROWID || selected.is_read) return;
+    if (autoMarkedRef.current.has(selected.ROWID)) return;
+    autoMarkedRef.current.add(selected.ROWID);
+    void updateMsg(selected, { is_read: true });
+  }, [selected?.ROWID, selected?.is_read]);
 
   const submitReply = async (logOnly: boolean) => {
     if (!selected?.ROWID) return;
@@ -172,6 +185,7 @@ export function AdminInboxPage() {
         });
       }
       load();
+      notifyInboxUpdated();
     } catch (err) {
       toast({
         variant: 'error',
@@ -323,6 +337,25 @@ export function AdminInboxPage() {
                         className={`h-4 w-4 ${selected.is_starred ? 'fill-amber-400 text-amber-500' : ''}`}
                       />
                     </Button>
+                    {selected.status !== 'Replied' ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          void updateMsg(
+                            selected,
+                            { status: 'Replied', is_read: true },
+                            'Marked as Replied'
+                          )
+                        }
+                      >
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Mark as Replied
+                      </Button>
+                    ) : (
+                      <Badge variant="success" className="self-center px-2.5 py-1">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Replied
+                      </Badge>
+                    )}
                     <Button
                       size="sm"
                       onClick={() => {
@@ -550,6 +583,7 @@ export function AdminInboxPage() {
             setDeleteTarget(null);
             setSelected(null);
             load();
+            notifyInboxUpdated();
           } catch (err) {
             toast({
               variant: 'error',

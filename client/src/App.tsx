@@ -24,11 +24,6 @@ const AdminLayout = lazy(() =>
 const AdminLoginPage = lazy(() =>
   import('@/pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
 );
-const AdminForgotPasswordPage = lazy(() =>
-  import('@/pages/admin/AdminForgotPasswordPage').then((m) => ({
-    default: m.AdminForgotPasswordPage,
-  }))
-);
 const AdminDashboardPage = lazy(() =>
   import('@/pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
 );
@@ -101,7 +96,7 @@ export function App() {
 
                     {/* Admin Auth & Protected CMS */}
                     <Route path="/admin/login" element={<AdminLoginPage />} />
-                    <Route path="/admin/forgot-password" element={<AdminForgotPasswordPage />} />
+                    <Route path="/admin/forgot-password" element={<Navigate to="/admin/login" replace />} />
                     <Route path="/admin" element={<AdminLayout><AdminDashboardPage /></AdminLayout>} />
                     <Route path="/admin/profile" element={<AdminLayout><AdminProfilePage /></AdminLayout>} />
                     <Route path="/admin/features" element={<AdminLayout><AdminFeaturesPage /></AdminLayout>} />

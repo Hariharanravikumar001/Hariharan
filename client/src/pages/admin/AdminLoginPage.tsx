@@ -116,7 +116,10 @@ export function AdminLoginPage() {
                 {submitting ? 'Verifying PIN...' : 'Verify PIN & Login'}
               </Button>
 
-              <div className="flex justify-center pt-1 text-xs">
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <Link to="/admin/forgot-password" className="font-medium text-[#2563EB] hover:underline">
+                  Forgot 6-Digit PIN?
+                </Link>
                 <Link to="/" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
                   Return Home
                 </Link>

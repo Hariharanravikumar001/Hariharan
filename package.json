@@ -4,11 +4,12 @@
   "private": true,
   "description": "Professional Portfolio & Secure Admin CMS for Hariharan built on Zoho Catalyst",
   "scripts": {
-    "install:all": "npm install --prefix functions/portfolio_api && npm install --prefix client",
+    "install:all": "npm install --include=dev --prefix functions/portfolio_api && npm install --include=dev --prefix client",
+    "postinstall": "npm run install:all",
     "dev:api": "npm run dev --prefix functions/portfolio_api",
     "dev:client": "npm run dev --prefix client",
-    "build:api": "npm run build --prefix functions/portfolio_api",
-    "build:client": "npm run build --prefix client",
+    "build:api": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('functions/portfolio_api/node_modules/.bin/tsc'))cp.execSync('npm install --include=dev --prefix functions/portfolio_api',{stdio:'inherit'});\" && npm run build --prefix functions/portfolio_api",
+    "build:client": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('client/node_modules/.bin/tsc')||!fs.existsSync('client/node_modules/.bin/vite'))cp.execSync('npm install --include=dev --prefix client',{stdio:'inherit'});\" && npm run build --prefix client",
     "build": "npm run build:api && npm run build:client",
     "typecheck": "npm run typecheck --prefix functions/portfolio_api && npm run typecheck --prefix client",
     "test": "npm test --prefix functions/portfolio_api && npm test --prefix client"

@@ -4,7 +4,7 @@
   "private": true,
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('node_modules/.bin/tsc'))cp.execSync('npm install --include=dev',{stdio:'inherit'});\" && tsc -p tsconfig.json",
     "dev": "tsx watch src/local-server.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "tsx --test tests/api.test.ts"

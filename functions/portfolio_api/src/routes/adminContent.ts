@@ -324,8 +324,13 @@ export function registerAdminContentRoutes(router: Router, deps: AdminDeps) {
   router.get('/settings', async (req, res, next) => {
     try {
       const ds = deps.getDataStore(req);
-      const rows = await ds.listAll(TABLES.SITE_SETTINGS);
-      const defaultRow = findDefaultSettingsRow(rows);
+      let rows = await ds.listAll(TABLES.SITE_SETTINGS);
+      let defaultRow = findDefaultSettingsRow(rows);
+      if (!defaultRow) {
+        await ensureSeedData(ds);
+        rows = await ds.listAll(TABLES.SITE_SETTINGS);
+        defaultRow = findDefaultSettingsRow(rows);
+      }
       res.json({ success: true, data: defaultRow ? mapSettings(defaultRow) : null });
     } catch (err) {
       next(err);

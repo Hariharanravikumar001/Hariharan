@@ -70,6 +70,7 @@ export function AdminInboxPage() {
       apiRequest<{
         selected_provider: string;
         smtp_ready?: boolean;
+        catalyst_mail_ready?: boolean;
         zeptomail_ready?: boolean;
         note: string;
       }>('/admin/email-status').catch(() => null),
@@ -81,7 +82,7 @@ export function AdminInboxPage() {
           const isReady = Boolean(
             statusRes.smtp_ready ||
               statusRes.zeptomail_ready ||
-              statusRes.selected_provider === 'catalyst_mail'
+              (statusRes.selected_provider === 'catalyst_mail' && statusRes.catalyst_mail_ready)
           );
           setEmailReady({ ready: isReady, note: statusRes.note });
         }
@@ -167,7 +168,7 @@ export function AdminInboxPage() {
             res.status === 'sent'
               ? `Reply dispatched to ${selected.email} and marked Replied.`
               : res.log?.error_message ||
-                'Configure SMTP in Email & Logs or use "Open in Mail App" / "Log Reply Only".',
+                'Configure an email provider in Email & Logs or use "Open in Email App" / "Log Reply & Mark Replied".',
         });
       }
       load();
@@ -420,7 +421,7 @@ export function AdminInboxPage() {
                       <strong>{selected.ack_email_status}</strong>
                     </span>
                     <Link to="/admin/email" className="font-medium text-[#2563EB] hover:underline">
-                      Email &amp; SMTP Settings →
+                      Email &amp; Logs Settings →
                     </Link>
                   </div>
 
@@ -471,17 +472,17 @@ export function AdminInboxPage() {
         <div className="space-y-4">
           {!emailReady.ready && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              <p className="font-semibold">Live Email Not Configured Yet</p>
+              <p className="font-semibold">Live Server Email Not Active</p>
               <p className="mt-1">
                 {emailReady.note ||
-                  'Configure Gmail/Zoho SMTP in Email & Logs to send directly from Admin CMS, or use Open in Email App below.'}
+                  'Configure Zoho Catalyst Mail or ZeptoMail in Email & Logs to send directly from Admin CMS, or use Open in Email App below.'}
               </p>
               <Link
                 to="/admin/email"
                 onClick={() => setReplyOpen(false)}
                 className="mt-1.5 inline-block font-semibold text-[#2563EB] underline"
               >
-                Configure SMTP / Email Settings →
+                Open Email &amp; Logs Settings →
               </Link>
             </div>
           )}

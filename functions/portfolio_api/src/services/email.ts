@@ -121,14 +121,16 @@ export function getEmailConfigStatus(settings?: SiteSettings) {
     note: smtpReady
       ? `SMTP configured (${env.smtpHost}:${env.smtpPort}).`
       : provider === 'none'
-        ? 'SMTP/Email environment variables are not configured yet. Configure SMTP_HOST, SMTP_PORT, SMTP_USER, and SMTP_PASS (or Catalyst Mail / ZeptoMail) to deliver live emails.'
+        ? 'Enquiry logging mode active. Contact submissions and manual replies are safely saved in Zoho Catalyst Data Store.'
         : provider === 'smtp' && !smtpReady
-          ? 'SMTP selected, but SMTP_HOST, SMTP_USER, or SMTP_PASS is missing from server environment variables.'
+          ? 'SMTP environment variables are not configured on this server. Select Zoho Catalyst Mail, Zoho ZeptoMail, or None (Log enquiries only).'
           : provider === 'catalyst_mail' && !catalystConfigured
-            ? 'Catalyst Mail selected, but no verified sender address (CATALYST_MAIL_FROM or Reply-To) is configured.'
-            : provider === 'zeptomail' && !zeptoConfigured
-              ? 'ZeptoMail selected, but ZEPTOMAIL_API_KEY or ZEPTOMAIL_FROM_EMAIL is missing from server environment variables.'
-              : 'Configured.',
+            ? 'Zoho Catalyst Mail selected, but no verified sender address (CATALYST_MAIL_FROM or Reply-To) is configured.'
+            : provider === 'catalyst_mail'
+              ? `Zoho Catalyst Mail selected (sender: ${settings?.email_reply_to || env.catalystMailFrom}). Ensure this address is verified in Catalyst Console → Mail.`
+              : provider === 'zeptomail' && !zeptoConfigured
+                ? 'ZeptoMail selected, but ZEPTOMAIL_API_KEY or ZEPTOMAIL_FROM_EMAIL is missing from server environment variables.'
+                : 'Configured.',
   };
 }
 
@@ -250,7 +252,10 @@ export async function dispatchAndLogEmail(
         providerResponse = JSON.stringify(res);
       } catch (err) {
         status = 'failed';
-        errorMessage = formatEmailError(err);
+        const formatted = formatEmailError(err);
+        errorMessage = /no such from_email/i.test(formatted)
+          ? `Sender email "${fromEmail}" is not verified in Zoho Catalyst Console → Mail. Add & verify it there, or switch Email Provider to None / ZeptoMail.`
+          : formatted;
       }
     }
   } else if (effectiveProvider === 'zeptomail') {

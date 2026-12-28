@@ -379,7 +379,7 @@ export function AdminSettingsPage() {
               <KeyRound className="h-4 w-4 text-[#2563EB]" /> Admin Login Security (6-Digit PIN &amp; Registered Number)
             </h2>
             <p className="text-xs text-[#64748B]">
-              Manage the Registered Number, Email ID (used for SMTP OTP), and 6-digit login PIN stored in Catalyst Data Store.
+              Manage the Registered Number, Admin Email ID, and 6-digit login PIN stored in Catalyst Data Store.
             </p>
           </div>
           <Button type="button" variant="outline" disabled={savingSec} onClick={() => void saveSecurity()}>
@@ -389,7 +389,7 @@ export function AdminSettingsPage() {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Input
-            label="Admin Email ID (for SMTP OTP)"
+            label="Admin Email ID"
             type="email"
             value={secEmail}
             onChange={(e) => setSecEmail(e.target.value)}

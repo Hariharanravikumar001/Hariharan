@@ -768,6 +768,46 @@ export function registerAdminOpsRoutes(router: Router, deps: AdminDeps) {
     }
   });
 
+  router.post('/email-test', async (req, res, next) => {
+    try {
+      const ds = deps.getDataStore(req);
+      const { state } = await getOrCreateAdminAuth(ds);
+      const settingsRows = await ds.listAll(TABLES.SITE_SETTINGS);
+      const defaultRow = findDefaultSettingsRow(settingsRows);
+      const settings = defaultRow ? mapSettings(defaultRow) : undefined;
+      const toEmail =
+        typeof req.body?.to_email === 'string' && req.body.to_email.includes('@')
+          ? req.body.to_email.trim()
+          : settings?.email_reply_to || state.email;
+
+      const result = await dispatchAndLogEmail(
+        ds,
+        {
+          req,
+          messageRefId: `TEST-${Date.now()}`,
+          templateKey: 'provider_test',
+          toEmail,
+          subject: 'Portfolio Email Provider Test',
+          htmlBody: '<p>Email delivery is configured and working properly for your portfolio.</p>',
+          textBody: 'Email delivery is configured and working properly for your portfolio.',
+        },
+        settings
+      );
+
+      res.json({
+        success: true,
+        data: {
+          status: result.status,
+          provider: result.effectiveProvider,
+          error_message: result.log.error_message,
+          to_email: toEmail,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.get('/email-templates', async (req, res, next) => {
     try {
       const rows = await deps.getDataStore(req).listAll(TABLES.EMAIL_TEMPLATES);

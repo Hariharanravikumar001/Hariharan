@@ -174,6 +174,8 @@ export function createAuthRouter(
         purpose: 'login',
       });
 
+      const liveSent = emailRes.delivery_status === 'sent';
+
       res.json({
         success: true,
         data: {
@@ -181,11 +183,13 @@ export function createAuthRouter(
           masked_email: maskEmail(state.email),
           delivery_status: emailRes.delivery_status,
           smtp_configured: emailRes.smtp_configured,
+          error_message: liveSent ? '' : emailRes.error_message,
           dev_otp: emailRes.dev_otp,
-          message:
-            emailRes.delivery_status === 'sent'
-              ? `6-digit OTP sent via SMTP to ${maskEmail(state.email)}.`
-              : `6-digit OTP generated for ${maskEmail(state.email)}. Configure SMTP settings in Admin Email Settings or .env to send live email.`,
+          message: liveSent
+            ? `6-digit OTP sent to ${maskEmail(state.email)}.`
+            : emailRes.dev_otp
+              ? `Local dev mode active: use the Dev OTP displayed below for ${maskEmail(state.email)}.`
+              : `Live email is not active on this server yet, so the OTP could not be emailed to ${maskEmail(state.email)}. Configure Gmail SMTP (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS) in Zoho Catalyst Console → Functions → portfolio_api → Environment Variables.`,
         },
       });
     } catch (err) {
@@ -305,6 +309,8 @@ export function createAuthRouter(
         purpose: 'reset',
       });
 
+      const liveSent = emailRes.delivery_status === 'sent';
+
       res.json({
         success: true,
         data: {
@@ -312,11 +318,13 @@ export function createAuthRouter(
           masked_email: maskEmail(targetEmail),
           delivery_status: emailRes.delivery_status,
           smtp_configured: emailRes.smtp_configured,
+          error_message: liveSent ? '' : emailRes.error_message,
           dev_otp: emailRes.dev_otp,
-          message:
-            emailRes.delivery_status === 'sent'
-              ? `Reset OTP sent via SMTP to ${maskEmail(targetEmail)}.`
-              : `Reset OTP generated for ${maskEmail(targetEmail)}. Configure SMTP settings in Admin Email Settings or .env to send live email.`,
+          message: liveSent
+            ? `Reset OTP sent to ${maskEmail(targetEmail)}.`
+            : emailRes.dev_otp
+              ? `Local dev mode active: use the Dev OTP displayed below for ${maskEmail(targetEmail)}.`
+              : `Live email is not active on this server yet, so the Reset OTP could not be emailed to ${maskEmail(targetEmail)}. Add Gmail SMTP (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS) in Zoho Catalyst Console → Functions → portfolio_api → Environment Variables, or sign in with your current 6-digit PIN and update it under Change Password.`,
         },
       });
     } catch (err) {

@@ -34,7 +34,9 @@ export function AdminForgotPasswordPage() {
       const res = await apiRequest<{
         otp_sent: boolean;
         masked_email: string;
+        delivery_status?: string;
         smtp_configured: boolean;
+        error_message?: string;
         dev_otp?: string;
         message: string;
       }>('/auth/forgot-pin/send-otp', {
@@ -43,11 +45,24 @@ export function AdminForgotPasswordPage() {
           email: email.trim(),
         }),
       });
+      if (res.delivery_status !== 'sent' && !res.dev_otp) {
+        setErrorMsg(res.message || res.error_message || 'Email delivery is not configured on the server.');
+        toast({
+          variant: 'error',
+          title: 'Email Delivery Not Active',
+          description: 'Unable to send Reset OTP email because live email is not configured on the server.',
+        });
+        return;
+      }
       setStatusMessage(res.message);
       setSmtpConfigured(res.smtp_configured);
       setDevOtp(res.dev_otp);
       setStep('otp');
-      toast({ variant: 'info', title: 'Reset OTP Sent', description: res.message });
+      toast({
+        variant: 'info',
+        title: res.delivery_status === 'sent' ? 'Reset OTP Sent' : 'Dev Reset OTP Ready',
+        description: res.message,
+      });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to send reset OTP');
     } finally {
@@ -141,7 +156,7 @@ export function AdminForgotPasswordPage() {
               Forgot PIN / Password
             </h1>
             <p className="text-xs leading-relaxed text-[#64748B]">
-              Verify your registered email, confirm the 6-digit SMTP OTP, and set a new 6-digit PIN in the database.
+              Verify your registered email, confirm the 6-digit email OTP, and set a new 6-digit PIN in the database.
             </p>
           </div>
 
@@ -172,7 +187,9 @@ export function AdminForgotPasswordPage() {
           {step === 'otp' && (
             <form onSubmit={handleVerifyOtp} noValidate className="space-y-4">
               <div className="rounded-lg border border-[#DBEAFE] bg-[#EFF6FF] p-3.5 text-xs text-[#172B4D]">
-                <p className="font-semibold">Reset OTP Sent</p>
+                <p className="font-semibold">
+                  {devOtp && !smtpConfigured ? 'Dev Reset OTP Ready' : 'Reset OTP Sent'}
+                </p>
                 <p className="mt-1 text-[#475569]">{statusMessage}</p>
                 {!smtpConfigured && devOtp && (
                   <p className="mt-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 font-mono text-xs text-amber-900">

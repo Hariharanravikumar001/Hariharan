@@ -60,7 +60,7 @@ export function ProjectDetailPage() {
 
   if (loading) {
     return (
-      <div className="w-full max-w-[1280px] px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-12 sm:px-6 lg:px-8">
         <LoadingSkeleton rows={4} />
       </div>
     );
@@ -68,22 +68,22 @@ export function ProjectDetailPage() {
 
   if (error || !project) {
     return (
-      <div className="w-full max-w-[1280px] space-y-4 px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1200px] space-y-4 px-4 py-12 sm:px-6 lg:px-8">
         <ErrorBanner message={error || 'Project not found'} />
-        <Link to="/projects" className={buttonVariants({ variant: 'outline' })}>
-          <ArrowLeft className="h-4 w-4" /> Back to Projects
+        <Link to="/" className={buttonVariants({ variant: 'outline' })}>
+          <ArrowLeft className="h-4 w-4" /> Back to Portfolio
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-[1280px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <Link
-        to="/projects"
+        to="/"
         className="inline-flex min-h-[36px] items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#2563EB]"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Projects
+        <ArrowLeft className="h-4 w-4" /> Back to Portfolio
       </Link>
 
       {/* Project Overview */}
@@ -117,7 +117,7 @@ export function ProjectDetailPage() {
                 rel="noreferrer"
                 className={buttonVariants()}
               >
-                <ExternalLink className="h-4 w-4" /> Live Demo
+                <ExternalLink className="h-4 w-4" /> Live Project
               </a>
             )}
           </div>

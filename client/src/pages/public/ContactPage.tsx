@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 
 export function ContactPage() {
   return (
-    <div className="w-full max-w-[1280px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <PageHeader
         icon={Mail}
         title="Let's Connect"

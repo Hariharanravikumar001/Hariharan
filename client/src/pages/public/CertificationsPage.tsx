@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Award, ExternalLink, FileText } from 'lucide-react';
+import { Award, ExternalLink, Eye } from 'lucide-react';
+import {
+  CertificatePreviewModal,
+  isImageAsset,
+} from '@/components/shared/CertificatePreviewModal';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { Card, EmptyState, ErrorBanner, LoadingSkeleton, buttonVariants } from '@/components/ui/primitives';
+import { Button, Card, EmptyState, ErrorBanner, LoadingSkeleton, buttonVariants } from '@/components/ui/primitives';
 import { apiRequest, getAssetUrl } from '@/lib/api';
 import type { CertificationRecord } from '@/types/portfolio';
 
@@ -9,6 +13,7 @@ export function CertificationsPage() {
   const [items, setItems] = useState<CertificationRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [selectedCert, setSelectedCert] = useState<CertificationRecord | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -26,11 +31,11 @@ export function CertificationsPage() {
   }, []);
 
   return (
-    <div className="w-full max-w-[1280px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <PageHeader
         icon={Award}
         title="Certifications"
-        subtitle="Only authentic, verified certifications with issuing organization, issue date, and credential verification or uploaded certificate files are displayed here."
+        subtitle="Verified technical credentials. Click any certificate card to view the certificate."
       />
 
       {loading ? (
@@ -44,29 +49,55 @@ export function CertificationsPage() {
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
-          {items.map((cert, idx) => (
-            <Card key={cert.ROWID || idx} className="flex flex-col justify-between p-6">
-              <div className="space-y-2">
-                <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-[#EFF6FF] p-2 text-[#2563EB]">
-                    <Award className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h2 className="font-display text-lg font-bold text-[#172B4D]">{cert.title}</h2>
-                    <p className="text-sm text-[#475569]">{cert.issuing_org}</p>
-                  </div>
-                </div>
-                <div className="space-y-1 pt-2 text-xs text-[#64748B]">
-                  {cert.issue_date && <p>Issue date: {cert.issue_date}</p>}
-                  {cert.expiry_date && <p>Expiry date: {cert.expiry_date}</p>}
-                  {cert.credential_id && (
-                    <p className="font-mono">Credential ID: {cert.credential_id}</p>
+          {items.map((cert, idx) => {
+            const showThumb = Boolean(
+              cert.file_object_key && isImageAsset(cert.file_object_key, cert.file_mime)
+            );
+            return (
+              <Card
+                key={cert.ROWID || idx}
+                className="flex flex-col justify-between overflow-hidden transition-shadow hover:shadow-md"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedCert(cert)}
+                  className="flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                >
+                  {showThumb && (
+                    <div className="border-b border-[#E5E7EB] bg-[#F5F7FA] p-3">
+                      <img
+                        src={getAssetUrl(cert.file_object_key)}
+                        alt={`${cert.title} preview`}
+                        className="mx-auto h-44 w-full rounded object-contain"
+                      />
+                    </div>
                   )}
-                </div>
-              </div>
+                  <div className="space-y-2 p-6 pb-4">
+                    <div className="flex items-start gap-3">
+                      <div className="rounded-lg bg-[#EFF6FF] p-2 text-[#2563EB]">
+                        <Award className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="font-display text-lg font-bold text-[#172B4D] hover:text-[#2563EB]">
+                          {cert.title}
+                        </h2>
+                        <p className="text-sm text-[#475569]">{cert.issuing_org}</p>
+                      </div>
+                    </div>
+                    <div className="space-y-1 pt-2 text-xs text-[#64748B]">
+                      {cert.issue_date && <p>Issue date: {cert.issue_date}</p>}
+                      {cert.expiry_date && <p>Expiry date: {cert.expiry_date}</p>}
+                      {cert.credential_id && (
+                        <p className="font-mono">Credential ID: {cert.credential_id}</p>
+                      )}
+                    </div>
+                  </div>
+                </button>
 
-              {(cert.verification_url || cert.file_object_key) && (
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-[#E5E7EB] pt-4">
+                <div className="flex flex-wrap gap-2 border-t border-[#E5E7EB] px-6 py-4">
+                  <Button size="sm" onClick={() => setSelectedCert(cert)}>
+                    <Eye className="h-3.5 w-3.5" /> View Certificate
+                  </Button>
                   {cert.verification_url && (
                     <a
                       href={cert.verification_url}
@@ -77,22 +108,14 @@ export function CertificationsPage() {
                       <ExternalLink className="h-3.5 w-3.5" /> Verify Credential
                     </a>
                   )}
-                  {cert.file_object_key && (
-                    <a
-                      href={getAssetUrl(cert.file_object_key)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={buttonVariants({ size: 'sm' })}
-                    >
-                      <FileText className="h-3.5 w-3.5" /> View Certificate
-                    </a>
-                  )}
                 </div>
-              )}
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
+
+      <CertificatePreviewModal cert={selectedCert} onClose={() => setSelectedCert(null)} />
     </div>
   );
 }

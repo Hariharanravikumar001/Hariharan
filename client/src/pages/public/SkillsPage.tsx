@@ -44,7 +44,7 @@ export function SkillsPage() {
   );
 
   return (
-    <div className="w-full max-w-[1280px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <div>
         <PageHeader
           icon={Wrench}

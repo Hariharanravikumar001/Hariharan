@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Download, ExternalLink, Github, Linkedin, Mail, Menu, Phone, ShieldCheck } from 'lucide-react';
 import { ResumeDropdown } from '@/components/shared/ResumeDropdown';
 import { Sheet } from '@/components/ui/primitives';
@@ -8,18 +8,20 @@ import { apiRequest, getResumeFileUrl } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 export const PRIMARY_NAV_ITEMS = [
-  { to: '/', label: 'Home' },
-  { to: '/about', label: 'About' },
-  { to: '/skills', label: 'Skills' },
-  { to: '/projects', label: 'Projects' },
-  { to: '/certifications', label: 'Certifications' },
-  { to: '/contact', label: 'Contact' },
+  { id: 'home', label: 'Home' },
+  { id: 'about', label: 'About' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'certifications', label: 'Certifications' },
+  { id: 'contact', label: 'Contact' },
 ] as const;
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
   const { profile, settings, resumes } = usePortfolio();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('home');
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     setMobileOpen(false);
@@ -33,24 +35,76 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
     }).catch(() => {});
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (location.pathname !== '/') {
+      setActiveSection('');
+      return;
+    }
+
+    const onScroll = () => {
+      if (window.scrollY < 140) {
+        setActiveSection('home');
+        return;
+      }
+      let current = 'home';
+      for (const item of PRIMARY_NAV_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 160) {
+          current = item.id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [location.pathname]);
+
+  const scrollToSection = (sectionId: string) => {
+    setMobileOpen(false);
+    const performScroll = () => {
+      if (sectionId === 'home') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setActiveSection('home');
+        return;
+      }
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setActiveSection(sectionId);
+      }
+    };
+
+    if (location.pathname !== '/') {
+      navigate('/');
+      window.setTimeout(performScroll, 120);
+      return;
+    }
+    performScroll();
+  };
+
   const fullName = profile?.full_name || 'Hariharan';
   const primaryTitle = profile?.primary_role || 'Technical Support & Product Support Engineer';
+  const githubUrl = profile?.github_url || 'https://github.com/Hariharanravikumar001';
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#475569]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#2563EB] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-[#2563EB] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to content
       </a>
 
-      {/* Sticky Top Navigation: Left-Aligned Container, Page Title Logo, Clean Links, Resume Dropdown Button */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-sm">
-        <div className="flex h-16 w-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link
-            to="/"
-            className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+      <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <button
+            type="button"
+            onClick={() => scrollToSection('home')}
+            className="flex shrink-0 items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#172B4D] font-display text-sm font-bold text-white">
               {fullName.slice(0, 1).toUpperCase()}
@@ -63,29 +117,30 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                 Support &amp; Web Engineer
               </span>
             </div>
-          </Link>
+          </button>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
-            {PRIMARY_NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  cn(
-                    'whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]',
-                    isActive
-                      ? 'bg-[#EFF6FF] text-[#2563EB]'
-                      : 'text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]'
-                  )
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
+              {PRIMARY_NAV_ITEMS.map((item) => {
+                const isActive = location.pathname === '/' && activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => scrollToSection(item.id)}
+                    className={cn(
+                      'whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]',
+                      isActive
+                        ? 'bg-[#EFF6FF] text-[#2563EB]'
+                        : 'text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]'
+                    )}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
             <ResumeDropdown variant="primary" size="sm" align="right" />
 
             <button
@@ -103,24 +158,24 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
       <Sheet open={mobileOpen} onClose={() => setMobileOpen(false)} title={fullName}>
         <nav aria-label="Mobile navigation" className="flex flex-col gap-1.5">
-          {PRIMARY_NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                cn(
-                  'flex min-h-[46px] items-center rounded-lg px-3.5 text-base font-medium transition-colors',
+          {PRIMARY_NAV_ITEMS.map((item) => {
+            const isActive = location.pathname === '/' && activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className={cn(
+                  'flex min-h-[46px] items-center rounded-lg px-3.5 text-left text-base font-medium transition-colors',
                   isActive
                     ? 'bg-[#EFF6FF] text-[#2563EB]'
                     : 'text-[#172B4D] hover:bg-[#F5F7FA]'
-                )
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
 
           {resumes.length > 0 && (
             <div className="mt-3 space-y-1.5 border-t border-[#E5E7EB] pt-3">
@@ -170,18 +225,18 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
       </main>
 
       <footer className="border-t border-[#E5E7EB] bg-[#F5F7FA] py-12">
-        <div className="w-full max-w-[1280px] space-y-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 sm:px-6 lg:px-8">
           <div className="grid gap-8 md:grid-cols-12">
             <div className="space-y-2 md:col-span-5">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#172B4D] font-display text-xs font-bold text-white">
                   {fullName.slice(0, 1).toUpperCase()}
                 </span>
-                <span className="font-display text-base font-bold text-[#172B4D]">{fullName}</span>
+                <p className="font-display text-base font-bold text-[#172B4D]">{fullName}</p>
               </div>
-              <p className="text-sm font-medium text-[#172B4D]">{primaryTitle}</p>
+              <p className="text-sm font-medium text-[#475569]">{primaryTitle}</p>
               <p className="max-w-sm text-xs leading-relaxed text-[#64748B]">
-                Solving Technical Problems. Building Reliable Digital Experiences.
+                Computer Science and Engineering Graduate (2026) focused on Technical Troubleshooting, Application Support, and Full Stack Development.
               </p>
             </div>
 
@@ -191,13 +246,14 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               </p>
               <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-y-2 text-sm">
                 {PRIMARY_NAV_ITEMS.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="text-[#475569] transition-colors hover:text-[#2563EB]"
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => scrollToSection(item.id)}
+                    className="text-left text-[#475569] transition-colors hover:text-[#2563EB]"
                   >
                     {item.label}
-                  </Link>
+                  </button>
                 ))}
               </nav>
             </div>
@@ -236,9 +292,9 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                       <Linkedin className="h-3.5 w-3.5" /> LinkedIn
                     </a>
                   )}
-                  {profile?.github_url && (
+                  {githubUrl && (
                     <a
-                      href={profile.github_url}
+                      href={githubUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#172B4D] hover:border-[#2563EB] hover:text-[#2563EB]"

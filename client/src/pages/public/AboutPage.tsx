@@ -20,14 +20,14 @@ export function AboutPage() {
 
   if (loading) {
     return (
-      <div className="w-full max-w-[1280px] px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1200px] px-4 py-12 sm:px-6 lg:px-8">
         <LoadingSkeleton rows={3} />
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-[1280px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[1200px] space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <PageHeader
         icon={User}
         title={`About ${profile?.full_name || 'Hariharan'}`}

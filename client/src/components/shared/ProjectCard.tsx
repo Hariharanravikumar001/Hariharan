@@ -116,7 +116,7 @@ export function ProjectCard({ project }: { project: Project }) {
                 rel="noreferrer"
                 className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
-                <ExternalLink className="h-3.5 w-3.5" /> Live Demo
+                <ExternalLink className="h-3.5 w-3.5" /> Live Project
               </a>
             )}
           </div>

@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/primitives';
 
 export function PrivacyPage() {
   return (
-    <div className="w-full max-w-[1280px] space-y-6 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[1200px] space-y-6 px-4 py-12 sm:px-6 lg:px-8">
       <PageHeader
         icon={Shield}
         title="Data Handling & Privacy Notice"

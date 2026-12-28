@@ -17,6 +17,7 @@ import {
   hashSecret,
   maskEmail,
   matchesAdminIdentifier,
+  resolveSessionSecret,
   saveAdminAuthState,
   sendOtpEmail,
   setSessionCookie,
@@ -72,7 +73,7 @@ export function createAuthRouter(
 
   router.get('/me', async (req, res, next) => {
     try {
-      const user = await verifier.getAuthenticatedUser(req);
+      const user = await verifier.getAuthenticatedUser(req, getDataStore);
       if (!user) {
         res.json({
           success: true,
@@ -111,8 +112,9 @@ export function createAuthRouter(
         throw new ApiError(401, 'INVALID_PIN', 'Incorrect 6-digit PIN');
       }
 
-      const token = createSessionToken(state.email);
-      setSessionCookie(res, token);
+      const secret = await resolveSessionSecret(ds);
+      const token = createSessionToken(state.email, secret);
+      setSessionCookie(res, token, req);
 
       await recordActivity(ds, {
         actor_email: state.email,
@@ -228,8 +230,9 @@ export function createAuthRouter(
         login_otp_attempts: 0,
       });
 
-      const token = createSessionToken(state.email);
-      setSessionCookie(res, token);
+      const secret = await resolveSessionSecret(ds);
+      const token = createSessionToken(state.email, secret);
+      setSessionCookie(res, token, req);
 
       await recordActivity(ds, {
         actor_email: state.email,
@@ -258,8 +261,8 @@ export function createAuthRouter(
     }
   });
 
-  router.post('/logout', (_req, res) => {
-    clearSessionCookie(res);
+  router.post('/logout', (req, res) => {
+    clearSessionCookie(res, req);
     res.json({ success: true });
   });
 

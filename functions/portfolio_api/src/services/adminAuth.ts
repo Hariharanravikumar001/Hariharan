@@ -26,6 +26,7 @@ export interface AdminAuthState {
   email: string;
   registered_number: string;
   pin_hash: string;
+  session_secret?: string;
   login_otp_hash: string;
   login_otp_expires_at: string;
   login_otp_attempts: number;
@@ -80,24 +81,26 @@ export async function getOrCreateAdminAuth(ds: DataStoreDriver): Promise<{
     try {
       const parsed = JSON.parse(String(existingRow.seo_description || '{}')) as Partial<AdminAuthState>;
       if (parsed.email && parsed.pin_hash) {
-        return {
-          row: existingRow,
-          state: {
-            email: parsed.email,
-            registered_number: parsed.registered_number || '202601',
-            pin_hash: parsed.pin_hash,
-            login_otp_hash: parsed.login_otp_hash || '',
-            login_otp_expires_at: parsed.login_otp_expires_at || '',
-            login_otp_attempts: Number(parsed.login_otp_attempts || 0),
-            reset_otp_hash: parsed.reset_otp_hash || '',
-            reset_otp_expires_at: parsed.reset_otp_expires_at || '',
-            reset_otp_attempts: Number(parsed.reset_otp_attempts || 0),
-            reset_token_hash: parsed.reset_token_hash || '',
-            reset_token_expires_at: parsed.reset_token_expires_at || '',
-            smtp: parsed.smtp,
-            updated_at: parsed.updated_at || new Date().toISOString(),
-          },
+        const state: AdminAuthState = {
+          email: parsed.email,
+          registered_number: parsed.registered_number || '202601',
+          pin_hash: parsed.pin_hash,
+          session_secret: parsed.session_secret || crypto.randomBytes(32).toString('hex'),
+          login_otp_hash: parsed.login_otp_hash || '',
+          login_otp_expires_at: parsed.login_otp_expires_at || '',
+          login_otp_attempts: Number(parsed.login_otp_attempts || 0),
+          reset_otp_hash: parsed.reset_otp_hash || '',
+          reset_otp_expires_at: parsed.reset_otp_expires_at || '',
+          reset_otp_attempts: Number(parsed.reset_otp_attempts || 0),
+          reset_token_hash: parsed.reset_token_hash || '',
+          reset_token_expires_at: parsed.reset_token_expires_at || '',
+          smtp: parsed.smtp,
+          updated_at: parsed.updated_at || new Date().toISOString(),
         };
+        if (!parsed.session_secret && existingRow.ROWID) {
+          await saveAdminAuthState(ds, String(existingRow.ROWID), state);
+        }
+        return { row: existingRow, state };
       }
     } catch {
       // Re-initialize below if corrupted
@@ -115,6 +118,7 @@ export async function getOrCreateAdminAuth(ds: DataStoreDriver): Promise<{
     email: initialEmail,
     registered_number: initialRegNo,
     pin_hash: hashSecret(initialPin),
+    session_secret: crypto.randomBytes(32).toString('hex'),
     login_otp_hash: '',
     login_otp_expires_at: '',
     login_otp_attempts: 0,
@@ -231,8 +235,19 @@ export async function sendOtpEmail(params: {
   };
 }
 
-export function createSessionToken(email: string): string {
-  const env = getEnvConfig();
+export async function resolveSessionSecret(ds?: DataStoreDriver): Promise<string> {
+  if (process.env.ADMIN_SESSION_SECRET) {
+    return process.env.ADMIN_SESSION_SECRET;
+  }
+  if (ds) {
+    const { state } = await getOrCreateAdminAuth(ds);
+    if (state.session_secret) return state.session_secret;
+  }
+  return getEnvConfig().adminSessionSecret;
+}
+
+export function createSessionToken(email: string, secretOverride?: string): string {
+  const secret = secretOverride || getEnvConfig().adminSessionSecret;
   const payload = Buffer.from(
     JSON.stringify({
       email_id: email,
@@ -240,17 +255,17 @@ export function createSessionToken(email: string): string {
       exp: Date.now() + SESSION_TTL_MS,
     })
   ).toString('base64url');
-  const sig = crypto.createHmac('sha256', env.adminSessionSecret).update(payload).digest('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string): AuthenticatedAdmin | null {
+export function verifySessionToken(token: string, secretOverride?: string): AuthenticatedAdmin | null {
   if (!token || !token.includes('.')) return null;
   const [payload, sig] = token.split('.');
   if (!payload || !sig) return null;
-  const env = getEnvConfig();
+  const secret = secretOverride || getEnvConfig().adminSessionSecret;
   const expectedSig = crypto
-    .createHmac('sha256', env.adminSessionSecret)
+    .createHmac('sha256', secret)
     .update(payload)
     .digest('base64url');
   try {
@@ -290,19 +305,30 @@ export function extractSessionCookie(req: Request): string {
   return '';
 }
 
-export function setSessionCookie(res: Response, token: string): void {
-  const isProd = process.env.NODE_ENV === 'production';
+function shouldUseSecureCookie(req?: Request): boolean {
+  if (process.env.NODE_ENV === 'production') return true;
+  if (!req) return false;
+  const proto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  return Boolean(req.secure || proto === 'https');
+}
+
+export function setSessionCookie(res: Response, token: string, req?: Request): void {
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: isProd,
+    secure: shouldUseSecureCookie(req),
     maxAge: SESSION_TTL_MS,
     path: '/',
   });
 }
 
-export function clearSessionCookie(res: Response): void {
-  res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+export function clearSessionCookie(res: Response, req?: Request): void {
+  res.clearCookie(SESSION_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: shouldUseSecureCookie(req),
+    path: '/',
+  });
 }
 
 export { MAX_OTP_ATTEMPTS, OTP_TTL_MS };

@@ -1,21 +1,29 @@
 import { UserManagement } from '@zcatalyst/auth';
 import type { NextFunction, Request, Response } from 'express';
 import { ADMIN_ROLE_NAME } from '../config/constants';
-import { extractSessionCookie, verifySessionToken } from '../services/adminAuth';
+import { extractSessionCookie, resolveSessionSecret, verifySessionToken } from '../services/adminAuth';
+import type { DataStoreDriver } from '../services/datastore';
 import type { AuthenticatedAdmin } from '../types';
 import { initCatalystApp } from '../utils/catalystApp';
 import { ApiError } from './errorHandler';
 
 export interface AuthVerifier {
-  getAuthenticatedUser(req: Request): Promise<AuthenticatedAdmin | null>;
+  getAuthenticatedUser(
+    req: Request,
+    getDataStore?: (req: Request) => DataStoreDriver
+  ): Promise<AuthenticatedAdmin | null>;
 }
 
 export class CatalystAuthVerifier implements AuthVerifier {
-  async getAuthenticatedUser(req: Request): Promise<AuthenticatedAdmin | null> {
+  async getAuthenticatedUser(
+    req: Request,
+    getDataStore?: (req: Request) => DataStoreDriver
+  ): Promise<AuthenticatedAdmin | null> {
     // 1. Check signed HttpOnly PIN+OTP session cookie
     const cookieToken = extractSessionCookie(req);
     if (cookieToken) {
-      const sessionUser = verifySessionToken(cookieToken);
+      const secret = await resolveSessionSecret(getDataStore ? getDataStore(req) : undefined);
+      const sessionUser = verifySessionToken(cookieToken, secret);
       if (sessionUser) return sessionUser;
     }
 
@@ -42,9 +50,12 @@ export interface RequestWithAdmin extends Request {
   adminUser?: AuthenticatedAdmin;
 }
 
-export function createRequireAdmin(verifier: AuthVerifier) {
+export function createRequireAdmin(
+  verifier: AuthVerifier,
+  getDataStore?: (req: Request) => DataStoreDriver
+) {
   return async (req: Request, _res: Response, next: NextFunction) => {
-    const user = await verifier.getAuthenticatedUser(req);
+    const user = await verifier.getAuthenticatedUser(req, getDataStore);
     if (!user) {
       next(
         new ApiError(

@@ -33,7 +33,7 @@ export function createApp(customDeps: AppDependencies = {}) {
   const getStorage = customDeps.getStorage ?? ((req: Request) => new CatalystStratusDriver(req));
   const getCache = customDeps.getCache ?? ((req: Request) => new CatalystCacheDriver(req));
 
-  const requireAdmin = createRequireAdmin(authVerifier);
+  const requireAdmin = createRequireAdmin(authVerifier, getDataStore);
   const deps = { getDataStore, getStorage, getCache };
 
   const mountRoutes = (prefix: string) => {

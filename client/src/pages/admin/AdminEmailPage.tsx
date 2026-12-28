@@ -266,6 +266,37 @@ export function AdminEmailPage() {
               </Button>
             )}
           </div>
+
+          {settings.email_provider === 'catalyst_mail' && (
+            <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-[#172B4D]">
+              <p className="font-semibold">Zoho Catalyst Mail Setup Checklist</p>
+              <ol className="mt-1 list-decimal space-y-1 pl-4 text-[#475569]">
+                <li>
+                  Open{' '}
+                  <a
+                    href="https://console.catalyst.zoho.in"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-[#2563EB] underline"
+                  >
+                    Zoho Catalyst Console
+                  </a>{' '}
+                  → Project <strong>Hariharan</strong> → <strong>CloudScale</strong> →{' '}
+                  <strong>Notify</strong> → <strong>Mail</strong>.
+                </li>
+                <li>
+                  Click <strong>Add Email Address</strong>, add{' '}
+                  <code>{settings.email_reply_to || 'hariharanravikumar2022@gmail.com'}</code>, and
+                  submit.
+                </li>
+                <li>
+                  Click <strong>Click to confirm</strong> and enter the verification code sent to
+                  that inbox.
+                </li>
+                <li>Return here and click <strong>Send Test Email</strong> to verify live delivery.</li>
+              </ol>
+            </div>
+          )}
         </Card>
       )}
 

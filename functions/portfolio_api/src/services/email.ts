@@ -242,7 +242,7 @@ export async function dispatchAndLogEmail(
         const res = await mail.sendMail({
           from_email: fromEmail,
           to_email: [payload.toEmail],
-          reply_to: replyTo ? [replyTo] : undefined,
+          ...(replyTo ? { reply_to: [replyTo] } : {}),
           display_name: senderName,
           subject: payload.subject,
           content: payload.htmlBody || payload.textBody,
@@ -299,7 +299,7 @@ export async function dispatchAndLogEmail(
   } else {
     status = 'not_configured';
     errorMessage =
-      'No email/SMTP provider configured yet. Configure SMTP_HOST/SMTP_USER/SMTP_PASS or Catalyst Mail / ZeptoMail.';
+      'No active email provider configured yet. Verify a sender in Zoho Catalyst Console → Mail and select Zoho Catalyst Mail, or configure Zoho ZeptoMail.';
   }
 
   const now = new Date().toISOString();

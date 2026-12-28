@@ -113,11 +113,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
         apiRequest<BootstrapResponse>('/portfolio/bootstrap'),
         apiRequest<ResumeRecord[]>('/portfolio/resumes').catch(() => [] as ResumeRecord[]),
       ]);
-      setProfile(data.profile);
-      setSettings(data.settings);
-      setResumes(resumeList);
-      setStats(data.stats);
-      applySeo(data.settings);
+      setProfile(data?.profile ?? null);
+      setSettings(data?.settings ?? null);
+      setResumes(Array.isArray(resumeList) ? resumeList : []);
+      setStats(
+        data?.stats ?? {
+          published_projects: 0,
+          published_resumes: 0,
+          published_certifications: 0,
+        }
+      );
+      applySeo(data?.settings ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load portfolio configuration.');
     } finally {

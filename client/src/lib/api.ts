@@ -1,4 +1,29 @@
-export const API_BASE = '/server/portfolio_api/api';
+const DEFAULT_CATALYST_API_BASE =
+  'https://hariharan-60091650180.development.catalystserverless.in/server/portfolio_api/api';
+
+function resolveApiBase(): string {
+  const envBase = (import.meta as { env?: Record<string, string | undefined> }).env
+    ?.VITE_API_BASE?.trim();
+  if (envBase) return envBase.replace(/\/+$/, '');
+
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (
+      host.endsWith('.onslate.in') ||
+      host.endsWith('.onslate.com') ||
+      (host !== 'localhost' &&
+        host !== '127.0.0.1' &&
+        !host.endsWith('.catalystserverless.in') &&
+        !host.endsWith('.catalystserverless.com'))
+    ) {
+      return DEFAULT_CATALYST_API_BASE;
+    }
+  }
+
+  return '/server/portfolio_api/api';
+}
+
+export const API_BASE = resolveApiBase();
 
 export class ApiClientError extends Error {
   status: number;
@@ -28,10 +53,13 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
-    if (!res.ok) {
-      throw new ApiClientError(res.status, 'HTTP_ERROR', `Request failed (${res.status})`);
-    }
-    return (await res.text()) as unknown as T;
+    throw new ApiClientError(
+      res.status || 502,
+      'INVALID_API_RESPONSE',
+      res.ok
+        ? 'API endpoint returned non-JSON content (check Catalyst function routing).'
+        : `Request failed (${res.status})`
+    );
   }
 
   const json = (await res.json()) as {

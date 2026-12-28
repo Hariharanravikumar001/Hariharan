@@ -312,21 +312,37 @@ function shouldUseSecureCookie(req?: Request): boolean {
   return Boolean(req.secure || proto === 'https');
 }
 
+function isCrossOriginRequest(req?: Request): boolean {
+  if (!req) return false;
+  const origin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+  const host = typeof req.headers.host === 'string' ? req.headers.host : '';
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host.toLowerCase() !== host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 export function setSessionCookie(res: Response, token: string, req?: Request): void {
+  const secure = shouldUseSecureCookie(req);
+  const crossSite = secure && isCrossOriginRequest(req);
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: shouldUseSecureCookie(req),
+    sameSite: crossSite ? 'none' : 'lax',
+    secure,
     maxAge: SESSION_TTL_MS,
     path: '/',
   });
 }
 
 export function clearSessionCookie(res: Response, req?: Request): void {
+  const secure = shouldUseSecureCookie(req);
+  const crossSite = secure && isCrossOriginRequest(req);
   res.clearCookie(SESSION_COOKIE_NAME, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: shouldUseSecureCookie(req),
+    sameSite: crossSite ? 'none' : 'lax',
+    secure,
     path: '/',
   });
 }

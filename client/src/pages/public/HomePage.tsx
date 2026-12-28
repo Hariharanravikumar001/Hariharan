@@ -110,11 +110,11 @@ export function HomePage() {
           apiRequest<CertificationRecord[]>('/portfolio/certifications'),
         ]);
         if (!active) return;
-        setProjects(projRes);
-        setCategories(skillRes.categories);
-        setSkills(skillRes.skills);
-        setEducation(eduRes);
-        setCertifications(certRes);
+        setProjects(Array.isArray(projRes) ? projRes : []);
+        setCategories(Array.isArray(skillRes?.categories) ? skillRes.categories : []);
+        setSkills(Array.isArray(skillRes?.skills) ? skillRes.skills : []);
+        setEducation(Array.isArray(eduRes) ? eduRes : []);
+        setCertifications(Array.isArray(certRes) ? certRes : []);
       } catch {
         // Error banner handled via PortfolioContext if bootstrap failed
       } finally {
